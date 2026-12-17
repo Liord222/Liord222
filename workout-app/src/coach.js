@@ -27,8 +27,9 @@ function timeInfo(w) {
 /* the box of minutes is swiped to the sides; the number in its middle is the one chosen */
 function tqCenter(v, smooth) {
   const st = $('#pre .tq-strip'), el = st && $('.tq-v[data-v="' + v + '"]', st); if (!el) return;
-  const r = el.getBoundingClientRect(), b = st.getBoundingClientRect();
-  st.scrollBy({ left: r.left + r.width / 2 - (b.left + b.width / 2), behavior: smooth && !reduced ? 'smooth' : 'auto' });
+  /* measured in the box itself, not on the screen: the page may still be growing into its place */
+  const d = el.offsetLeft + el.offsetWidth / 2 - (st.scrollLeft + st.clientWidth / 2); if (Math.abs(d) < 2) return; // a scroll of nothing makes the box snap to the number next to it
+  st.scrollBy({ left: d, behavior: smooth && !reduced ? 'smooth' : 'auto' });
 }
 function tqSync() {
   const st = $('#pre .tq-strip'); if (!st) return;
@@ -39,6 +40,8 @@ function tqSync() {
   best.classList.add('on'); S.tqPick = v; haptic('step');
   const pk = $('#pre .tq-pick'); pk.setAttribute('aria-valuenow', v); pk.setAttribute('aria-valuetext', v + say(' דקות', ' minutes'));
 }
+/* the minutes on the strip: the shorter days, and at its end the whole workout, which is where it stands at first */
+const tqOpts = (T) => T.opts.concat(T.full);
 function tqSet(v) { S.tqPick = v; tqCenter(v, false); tqSync(); }
 function renderPre() {
   const box = $('#pre'), w = S.tab, s = live(w), TC = (s && S.timeAsk !== w) || (s && hasDone(s)) || dayOf(w) ? null : timeInfo(w);
@@ -46,13 +49,11 @@ function renderPre() {
     $('#app').classList.add('pre-on');
     if (box.hidden) S.preAt = Date.now();
     box.hidden = false;
-    const v0 = TC.opts.includes(S.tqPick) ? S.tqPick : TC.opts[Math.floor((TC.opts.length - 1) / 2)]; S.tqPick = v0;
-    box.innerHTML = '<div class="pre gate tq" role="dialog" aria-modal="true" aria-labelledby="tqT"><span class="pre-ic coach" aria-hidden="true">' + coachFace() + '</span><h2 id="tqT">' + say('יש לך פחות זמן היום?', 'Less time today?') + '</h2>' +
-      '<p class="tq-l" id="tqL">' + say('כמה זמן יש לך', 'How long do you have') + '</p>' +
-      '<div class="tq-pick" role="slider" tabindex="0" aria-labelledby="tqL" aria-valuemin="' + TC.opts[0] + '" aria-valuemax="' + TC.opts[TC.opts.length - 1] + '" aria-valuenow="' + v0 + '" aria-valuetext="' + v0 + say(' דקות', ' minutes') + '"><div class="tq-strip">' +
-      TC.opts.map((m) => '<span class="tq-v' + (m === v0 ? ' on' : '') + '" data-v="' + m + '">' + m + '</span>').join('') + '</div><span class="tq-u">' + say('דקות', 'minutes') + '</span></div>' +
-      '<button class="btn primary big" id="tqGo" type="button">' + say('התחל', 'Start') + '</button>' +
-      '<button class="btn big" id="tqSkip" type="button" data-time="0">' + say('לא ממהר', 'No rush') + '</button><p class="tq-full">' + say('זמן האימון המלא הוא ', 'The whole workout is ') + '<b>' + TC.full + say(' דקות', ' min') + '</b></p></div>';
+    const all = tqOpts(TC), v0 = all.includes(S.tqPick) ? S.tqPick : TC.full; S.tqPick = v0;
+    box.innerHTML = '<div class="pre gate tq" role="dialog" aria-modal="true" aria-labelledby="tqT"><span class="pre-ic coach" aria-hidden="true">' + coachFace() + '</span><h2 id="tqT">' + say('כמה זמן יש לך היום', 'How long do you have today') + '</h2>' +
+      '<div class="tq-pick" role="slider" tabindex="0" aria-labelledby="tqT" aria-valuemin="' + all[0] + '" aria-valuemax="' + TC.full + '" aria-valuenow="' + v0 + '" aria-valuetext="' + v0 + say(' דקות', ' minutes') + '"><div class="tq-strip">' +
+      all.map((m) => '<span class="tq-v' + (m === v0 ? ' on' : '') + '" data-v="' + m + '">' + m + '</span>').join('') + '</div><span class="tq-u">' + say('דקות', 'minutes') + '</span></div>' +
+      '<button class="btn primary big" id="tqGo" type="button">' + say('המשך', 'Continue') + '</button></div>';
     requestAnimationFrame(() => tqCenter(S.tqPick, false));
     return;
   }
@@ -64,11 +65,11 @@ function renderPre() {
   $('#app').classList.toggle('pre-on', any);
   /* the questions before the workout were answered: the first exercise comes in on its own screen */
   /* before the page is painted (once the list under it is drawn): the workout is not seen for a moment between the card and the new exercise */
-  if (was && !any && S.view === 'workout' && !(s && hasDone(s))) Promise.resolve().then(() => exIntro(shown(), true));
+  if (was && !any && S.view === 'workout' && !(s && hasDone(s))) Promise.resolve().then(() => mapIntro(() => exIntro(shown(), true)));
   if (any && box.hidden) S.preAt = Date.now();
   box.hidden = !any;
   if (!any) { box.innerHTML = ''; S.preOpen = false; return; }
-  if (eqOn) { box.innerHTML = eqHTML(w); return; }
+  if (eqOn) { const l0 = $('.eq-list', box), at = l0 ? l0.scrollTop : 0; box.innerHTML = eqHTML(w); if (l0) { $('.eqq', box).classList.add('still'); $('.eq-list', box).scrollTop = at; } drawThumbs(); return; }
   if (!S.preOpen) {
     box.innerHTML = '<div class="pre gate">' + PRE_BACK() + '<h2>' + say('השרירים התאוששו', 'Have your muscles recovered') + '</h2>' +
       '<div class="pre-q"><button class="btn primary big" id="preAll" type="button">' + say('כן הכול טוב', 'Yes, all good') + '</button><button class="btn big" id="preEdit" type="button">' + say('לא לגמרי', 'Not quite') + '</button></div>' +
@@ -92,30 +93,35 @@ function preBack(to) {
 const EQK = [['bar', ['bar'], () => say('מוט', 'Barbell')], ['smith', ['smith'], () => say('סמית׳', 'Smith machine')], ['mach', ['machine', 'plates'], () => say('מכונות', 'Machines')], ['cable', ['cable'], () => say('כבלים', 'Cables')], ['db', ['db'], () => say('משקולות', 'Dumbbells')]];
 /* how hard an exercise is: 3 for the heavy lifts of the legs and the hips, 2 for the other lifts that move more than one joint, 1 for the rest */
 const hardOf = (mv) => { const L = LIB[mv] || {}; return ['squat', 'lunge', 'thrust'].includes(L.pat) || (L.pat === 'hinge' && L.eq !== 'bw') ? 3 : (L.s || []).length ? 2 : 1; };
+/* the same, for this lifter: a beginner finds the bar harder, and someone with years behind them finds a guided machine easier */
+const hardFor = (mv) => { const x = +expNow() || 0, q = (LIB[mv] || {}).eq, h = hardOf(mv); return clamp(h + (x === 0 && q === 'bar' ? 1 : x >= 2 && ['machine', 'cable', 'smith'].includes(q) ? -1 : 0), 1, 3); };
 const HARD = () => [say('קל', 'Easy'), say('בינוני', 'Medium'), say('קשה', 'Hard')];
 const eqKind = (mv) => { const q = LIB[mv] && LIB[mv].eq, k = EQK.find((x) => x[1].includes(q)); return k ? k[0] : null; };
 const baseMv = (id) => (S.cfg.swap && S.cfg.swap[id]) || planEx(id).a;
 function eqHTML(w) {
-  const s = live(w), list = exList(w, s), miss = (S.miss && S.miss[w]) || [], kinds = EQK.filter((k) => list.some((e) => eqKind(baseMv(e.id)) === k[0]));
+  const s = live(w), list = exList(w, s), miss = (S.miss && S.miss[w]) || [], kinds = EQK.filter((k) => list.some((e) => eqKind(missBase(w, e.id)) === k[0]));
   return '<div class="pre gate eqq">' + PRE_BACK() + '<h2>' + say('האימון של היום', 'Today\'s workout') + '</h2>' +
-    '<ol class="eq-list">' + list.map((e) => '<li class="d' + hardOf(e.mv) + (e.mv !== baseMv(e.id) ? ' sw' : '') + '"><i aria-hidden="true"></i><span>' + e.nm + '<span class="sr"> ' + HARD()[hardOf(e.mv) - 1] + '</span></span><small>' + cnt(e.sets, 'סטים', 'סט אחד', 'sets', 'set') + '</small></li>').join('') + '</ol>' +
+    '<ol class="eq-list">' + list.map((e, i) => '<li class="d' + hardFor(e.mv) + (e.mv !== missBase(w, e.id) ? ' sw' : '') + '" style="--i:' + i + '"><span class="eq-th" aria-hidden="true"><canvas class="ex-thumb rnd" data-anim="' + animOf(e.mv) + '"></canvas></span><b>' + e.nm + '<span class="sr"> ' + HARD()[hardFor(e.mv) - 1] + '</span></b><i aria-hidden="true"></i></li>').join('') + '</ol>' +
     '<p class="eq-key" aria-hidden="true">' + HARD().map((t, i) => '<span class="d' + (i + 1) + '"><i></i>' + t + '</span>').join('') + '</p>' +
-    (S.eqOpen && kinds.length ? '<p class="eq-q">' + say('מה חסר היום', 'What is missing today') + '</p><div class="eq-ch">' + kinds.map((k) => '<button type="button" class="eq-c" data-miss="' + k[0] + '" aria-pressed="' + miss.includes(k[0]) + '">' + k[2]() + '</button>').join('') + '</div>' +
+    (S.eqOpen && kinds.length ? '<p class="eq-q">' + say('מה חסר היום', 'What is missing today') + '</p><div class="eq-ch">' + kinds.map((k) => '<button type="button" class="eq-c" data-miss="' + k[0] + '" aria-pressed="' + miss.includes(k[0]) + '">' + k[2]() + '</button>').join('') + '</div>' + (miss.length ? '<button class="link" id="eqUndo" type="button">' + say('חזרה לאימון המקורי', 'Back to the original workout') + '</button>' : '') +
       '<button class="btn primary big" id="eqGo" type="button">' + say('מתחילים', 'Start') + '</button>'
       : '<div class="eq-b"><button class="btn primary big" id="eqGo" type="button">' + say('מתחילים', 'Start') + '</button>' + (kinds.length ? '<button class="btn big" id="eqMiss" type="button">' + say('חסר משהו', 'Something is missing') + '</button>' : '') + '</div>') + '</div>';
 }
+/* the workout as it stood before anything was marked missing: what "back" returns to */
+const missBase = (w, id) => ((S.missWas && S.missWas[w]) || {})[id] || baseMv(id);
+/* how well one movement stands in for another: the same movement first, then the muscles that help, the same effort, and a friend of the joints last */
+const standIn = (a, b) => { const A = LIB[a], B = LIB[b]; return (A.pat === B.pat ? 8 : 0) + (B.s || []).filter((m) => (A.s || []).includes(m)).length * 2 - (B.s || []).filter((m) => !(A.s || []).includes(m)).length + (hardOf(a) === hardOf(b) ? 2 : 0) + (B.jf ? .5 : 0) - floorMv(b) * .1; };
 function applyMiss(w) {
-  const miss = (S.miss && S.miss[w]) || [], s = ensure(w), slots = sessSlots(s);
+  const miss = (S.miss && S.miss[w]) || [], s = ensure(w), slots = sessSlots(s), W = S.missWas || (S.missWas = {});
+  if (!W[w]) W[w] = Object.fromEntries(slots.map((pe) => [pe.id, (s.mv && s.mv[pe.id]) || baseMv(pe.id)]));
   /* an exercise that stays as it is keeps its movement; a swap never lands on one already in the workout */
-  const used = new Set(slots.map((pe) => baseMv(pe.id)).filter((m) => !miss.includes(eqKind(m))));
+  const used = new Set(slots.map((pe) => missBase(w, pe.id)).filter((m) => !miss.includes(eqKind(m))));
   for (const pe of slots) {
-    const base = baseMv(pe.id); let mv = base;
-    if (miss.includes(eqKind(base))) {
-      const ok = (k) => !miss.includes(eqKind(k)) && !used.has(k) && canDo(k, fitAns(S.cfg.me));
-      mv = sameKind(base).filter(ok).sort((a, b) => floorMv(a) - floorMv(b))[0] || Object.keys(LIB).filter((k) => k !== base && LIB[k].p === LIB[base].p && ok(k)).sort((a, b) => (LIB[b].pat === LIB[base].pat) - (LIB[a].pat === LIB[base].pat))[0] || base;
-    }
+    const base = missBase(w, pe.id); let mv = base;
+    if (miss.includes(eqKind(base))) mv = Object.keys(LIB).filter((k) => k !== base && LIB[k].p === LIB[base].p && !miss.includes(eqKind(k)) && !used.has(k) && canDo(k, fitAns(S.cfg.me))).sort((a, b) => standIn(base, b) - standIn(base, a))[0] || base;
     used.add(mv); swapTo(pe.id, mv, false);
   }
+  if (!miss.length) delete W[w];
 }
 
 /* ---- the exercise picker: change the exercise of a slot, or add one to a workout.
@@ -181,7 +187,7 @@ function renderMeso() {
   const sh = $('#sheet'), old = $('.sheet-in', sh), pg = S.msPage || 'menu', top = old && old.dataset.pg === pg ? old.scrollTop : 0, M = S.cfg.meso, s = live(S.tab), P = phase(S.tab, s), W = S.cfg.weeks, past = (S.cfg.past || []).filter((p) => mesoSessions(p.id).length).slice(-1)[0];
   if (!P.m) P.n = M.n;
   const x = '<button class="icon-btn" data-close="1" type="button" aria-label="' + say('סגור', 'Close') + '">' + ICON.x + '</button>';
-  const page = (title, body) => '<div class="sheet-in ms pg" data-pg="' + pg + '" role="dialog" aria-modal="true" aria-label="' + title + '"><div class="ed-h"><button class="fx-nav" type="button" data-msp="" aria-label="' + say('חזרה לתוכנית', 'Back to the plan') + '">' + ICON.back + '</button><div><h2>' + title + '</h2></div>' + x + '</div>' + body + '</div>';
+  const page = (title, body) => '<div class="sheet-in ms pg" data-pg="' + pg + '" role="dialog" aria-modal="true" aria-label="' + title + '"><div class="ed-h"><button class="fx-nav" type="button" data-msp="" aria-label="' + (S.msFrom != null ? say('חזרה לאימון', 'Back to the workout') : say('חזרה לתוכנית', 'Back to the plan')) + '">' + ICON.back + '</button><div><h2>' + title + '</h2></div>' + x + '</div>' + body + '</div>';
   if (pg === 'ex') sh.innerHTML = page(wkName(S.msW), builderHTML(S.msW));
   else if (pg === 'vol') sh.innerHTML = page(say('סטים בשבוע לפי שריר', 'Sets a week by muscle'), '<p>' + say('הרצועה הבהירה היא הטווח המומלץ', 'The light band is the suggested range.') + '</p><div class="vol">' + volHTML(P.dl) + '</div>');
   else if (pg === 'inc') sh.innerHTML = page(say('קפיצת משקל', 'Weight step'), '<p>' + say('בכמה המשקל עולה בכל פעם', 'How much the weight goes up each time, by equipment.') + '</p><div class="inc">' + Object.keys(EQUIP).map((k) => '<label class="inc-row"><span>' + eqName(k) + '</span><select data-inc="' + k + '">' + INC_CHOICES.map((v) => '<option value="' + v + '"' + (v === (+S.cfg.inc[k] || EQUIP[k].inc) ? ' selected' : '') + '>' + v + say(' ק״ג', ' kg') + '</option>').join('') + '</select></label>').join('') + '</div>');
@@ -217,7 +223,9 @@ function renderMeso() {
   }
   $('.sheet-in', sh).scrollTop = top;
 }
-function openMeso(page, w) { S.sheet = 'meso'; S.msAsk = null; S.blEdit = null; S.msPage = page || null; S.msW = w == null ? S.tab : w; renderMeso(); $('#sheet').hidden = false; }
+/* the edit of a workout that was opened from its list goes back to that list, to the place it was left at */
+function meBack() { if (S.sheet !== 'meso' || S.msPage !== 'ex' || S.msFrom == null) return false; const at = S.msFrom; S.msFrom = null; S.msPage = null; S.blEdit = null; S.drafts = {}; renderAll(); openList(); $('#sheet .sheet-in').scrollTop = at; return true; }
+function openMeso(page, w, from) { S.msFrom = from == null ? null : from; S.sheet = 'meso'; S.msAsk = null; S.blEdit = null; S.msPage = page || null; S.msW = w == null ? S.tab : w; renderMeso(); $('#sheet').hidden = false; }
 /* the end-of-mesocycle card: the round in one line, then the strength of each movement and the weekly sets of each muscle */
 /* what a finished workout brought, as one line on the sheets that take the place of the workout's own summary */
 const xpLine = (R) => (R ? '<p class="xp-line"><span class="xp-tag">' + Ltr('+' + nf(R.y.xp)) + '</span><span>' + say('רמה ', 'Level ') + R.to.lvl + ' · ' + nm(rankOf(R.to.lvl)) + (R.to.lvl > R.from.lvl ? say(' · עלית רמה', ' · level up') : '') + '</span></p>' : '');
@@ -262,6 +270,7 @@ function coachSheetClick(ev, id) {
   }
   if (id === 'swAsk') { const exId = S.swEx; closeSheet(); openChat(exId); return true; }
   if (ds.msw != null) { S.msPage = 'ex'; S.msW = inWeek(+ds.msw) ? +ds.msw : week()[0]; S.blEdit = null; S.msAsk = null; renderMeso(); return true; }
+  if (ds.msp === '' && meBack()) return true;
   if (ds.msp != null) { S.msPage = ds.msp === 'vol' || ds.msp === 'inc' ? ds.msp : null; S.blEdit = null; S.msAsk = null; renderMeso(); return true; }
   if (ds.base) { setBase(ds.base, +ds.n); renderMeso(); return true; }
   if (ds.addw) { openAdd(+ds.addw); return true; }
@@ -301,7 +310,7 @@ function wireCoach() {
   $('#pre').addEventListener('scroll', (ev) => { if (ev.target.classList && ev.target.classList.contains('tq-strip') && !tqRaf) tqRaf = requestAnimationFrame(() => { tqRaf = 0; tqSync(); }); }, true);
   $('#pre').addEventListener('keydown', (ev) => {
     if (!ev.target.classList.contains('tq-pick') || (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight')) return;
-    ev.preventDefault(); const o = timeInfo(S.tab).opts, rtl = getComputedStyle(ev.target).direction === 'rtl', k = o.indexOf(S.tqPick) + ((ev.key === 'ArrowLeft') === rtl ? 1 : -1);
+    ev.preventDefault(); const o = tqOpts(timeInfo(S.tab)), rtl = getComputedStyle(ev.target).direction === 'rtl', k = o.indexOf(S.tqPick) + ((ev.key === 'ArrowLeft') === rtl ? 1 : -1);
     if (k >= 0 && k < o.length) { tqCenter(o[k], true); }
   });
   $('#pre').addEventListener('click', (ev) => {
@@ -310,12 +319,13 @@ function wireCoach() {
     const tv = ev.target.closest('.tq-v'); if (tv) { tqCenter(+tv.dataset.v, true); return; }
     const b = ev.target.closest('button'); if (!b) return;
     S.touched = true;
-    const day = (m) => { setDay(S.tab, m); S.timeAsk = null; S.open = null; S.eqAsk = window.__eq === false ? null : S.tab; S.eqOpen = false; haptic('select'); afterPre(); renderHome(); };
+    const day = (m) => { S.tqPick = null; setDay(S.tab, m); S.timeAsk = null; S.open = null; S.eqAsk = window.__eq === false ? null : S.tab; S.eqOpen = false; haptic('select'); afterPre(); renderHome(); };
     if (b.dataset.time != null) { day(+b.dataset.time); return; }
     if (b.id === 'tqGo') { day(S.tqPick >= timeInfo(S.tab).full ? 0 : S.tqPick); return; }
     if (b.id === 'preBack') { preBack('time'); return; }
     if (b.id === 'eqMiss') { S.eqOpen = true; renderPre(); return; }
     if (b.dataset.miss) { const w = S.tab, M = S.miss || (S.miss = {}), l = M[w] || (M[w] = []), k = b.dataset.miss, at = l.indexOf(k); if (at >= 0) l.splice(at, 1); else l.push(k); applyMiss(w); haptic('select'); renderPre(); renderHome(); return; }
+    if (b.id === 'eqUndo') { S.miss[S.tab] = []; applyMiss(S.tab); haptic('select'); renderPre(); renderHome(); return; }
     if (b.id === 'eqGo') { S.eqAsk = null; S.eqOpen = false; afterPre(); return; }
     if (b.dataset.mu) setSore(S.tab, b.dataset.mu, +b.dataset.v);
     else if (b.id === 'preAll') { const s = live(S.tab), sore = soreOf(S.tab, s); for (const m of preMuscles(S.tab)) if (sore[m] == null) setSore(S.tab, m, 1); S.preOpen = false; }

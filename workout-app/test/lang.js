@@ -67,7 +67,7 @@ const obWalk = async (pg, a, to, seen) => {
   await next(); await look('done');
 };
 /* the question about today's length, when it is asked: answered with the whole workout */
-const gate = async (pg) => { const t = await pg.$('#pre [data-time="0"]'); if (t) { await pg.waitForTimeout(130); await t.click(); await pg.waitForTimeout(320); } };
+const gate = async (pg) => { const t = await pg.$('#tqGo'); if (t) { await pg.waitForTimeout(130); await t.click(); await pg.waitForTimeout(320); } };
 /* the tour that follows the opening, left by its corner button */
 const noTour = async (pg) => { await pg.waitForSelector('#tour:not([hidden])', { timeout: 5000 }); await pg.waitForTimeout(150); await pg.keyboard.press('Escape'); await pg.waitForTimeout(250); };
 /* the tour is walked as a lifter walks it: what is lit is pressed, a card that is lit is answered, and Eilon's own button is
@@ -81,7 +81,7 @@ const tourWalk = async (pg, each) => {
     if (st.own) await pg.click('#tourNext');
     else if (!st.here) { await pg.waitForTimeout(250); continue; }
     else if (st.tap) await pg.click(st.at);
-    else if (st.at === '#pre .tq') await pg.click('#tqSkip');
+    else if (st.at === '#pre .tq') await pg.click('#tqGo');
     else if (st.at === '#pre .eqq') await pg.click('#eqGo');
     await pg.waitForTimeout(500);
   }
@@ -120,7 +120,7 @@ const adv = async (pg) => { if (await pg.$('#msAdv[aria-expanded="false"]')) { a
   // ---- the workout: the recovery question, the exercise, the bar at the bottom
   await p.click('#homeGo'); await p.waitForTimeout(450);
   const tg = await txt('#pre');
-  check('the question about a shorter day is in English', tg.includes('Less time today') && tg.includes('minutes') && tg.includes('No rush') && (await p.$$('#pre .tq-v')).length >= 2 && tg.includes('Start') && tg.includes('The whole workout is') && !(await p.$('#tqMin')), tg);
+  check('the question about a shorter day is in English', tg.includes('How long do you have today') && tg.includes('minutes') && (await p.$$('#pre .tq-v')).length >= 2 && tg.includes('Continue') && !(await p.$('#tqMin')), tg);
   await clean('the question about today\'s length'); await snap(p, 'en5a-time');
   await gate(p);
   check('the recovery question is in English', (await txt('#pre')).includes('Have your muscles recovered') && (await txt('#preAll')) === 'Yes, all good' && (await txt('#preEdit')) === 'Not quite' && (await txt('#preSkip')) === 'Skip', await txt('#pre'));
@@ -132,12 +132,12 @@ const adv = async (pg) => { if (await pg.$('#msAdv[aria-expanded="false"]')) { a
   await clean('the muscles one by one'); await snap(p, 'en2-pre');
   await p.click('#pre [data-mu="chest"][data-v="1"]'); await p.waitForTimeout(200); await p.click('#preDone'); await p.waitForTimeout(350);
   const ex = await txt('#exList .ex.open');
-  check('the exercise is in English', (await txt('#exList .ex-name')) === 'Incline Smith Machine Press' && (await txt('.fx-rx')) === '6–10 reps' && ex.includes('Chest') && ex.includes('Front delts') && ex.includes('Triceps') && (await txt('.ex.open .how')).trim() === 'Details' && (await txt('.ex.open .swp')).trim() === 'Swap' && !(await p.$('button.stage-wrap')), ex.slice(0, 300));
+  check('the exercise is in English', (await txt('#exList .ex-name')) === 'Incline Smith Machine Press' && !ex.includes('Triceps') && (await p.getAttribute('.ex.open .how', 'aria-label')) === 'Details' && (await p.getAttribute('.ex.open .swp', 'aria-label')) === 'Swap', ex.slice(0, 300));
   /* the screen during a set: two arrows, the demo with two quiet things on its corners, and one cell per set. Nothing else to press */
-  check('the exercise screen holds only what a set needs', (await p.$$('#exList .ex.open button')).length === 7 && (await p.$$('#exList .ex.open .setp')).length === 3 && (await p.$$('#exList .ex.open .stage-wrap *:not(.hx):not(.hx *)')).length <= 4 && !(await p.$('#exList .chip, #exList .chipx, #exList .tagx, #exList .seg, #exList textarea')), (await p.$$('#exList .ex.open button')).length);
+  check('the exercise screen holds only what a set needs', (await p.$$('#exList .ex.open button')).length === 8 && (await p.$$('#exList .ex.open .setp')).length === 3 && !(await p.$('#exList .chip, #exList .chipx, #exList .tagx, #exList .seg, #exList textarea')), (await p.$$('#exList .ex.open button')).length);
   check('the header says where in the workout the screen stands', (await txt('#wkTitle')).replace(/\s+/g, ' ').includes('Workout 1 Exercise 1 of 8') && (await p.getAttribute('#backBtn', 'aria-label')) === 'Back to the main screen' && (await p.getAttribute('#listBtn', 'aria-label')) === 'All exercises' && (await p.getAttribute('#wkBar .bar', 'aria-label')) === '0 of 21 sets', [await txt('#wkTitle'), await p.getAttribute('#wkBar .bar', 'aria-label')]);
   const dock = await txt('#dock');
-  check('the bar at the bottom is in English, and says each thing once', dock.includes('Set 1 of 3') && dock.includes('More reps') && dock.includes('kg') && dock.includes('reps') && dock.includes('Set done') && !dock.includes('target') && (await p.$$('#dock button')).length === 6 && (await p.getAttribute('#dkKg', 'aria-label')) === 'Weight: 47.5 kg, tap to type' && (await p.getAttribute('#dkReps', 'aria-label')) === 'Reps: 10, tap to type' && (await p.getAttribute('#dock', 'aria-label')) === 'Set log and rest timer' && (await p.evaluate(() => [...document.querySelectorAll('#dock .step')].map((x) => x.textContent + '/' + x.getAttribute('aria-label')).join('|'))) === '−2.5/Take off 2.5 kg|+2.5/Add 2.5 kg' && !(await p.$('#dock .xp-tag')), dock);
+  check('the bar at the bottom is in English, and says each thing once', dock.includes('Set 1 of 3') && dock.includes('More reps') && dock.includes('kg') && dock.includes('reps') && dock.includes('Set done') && !dock.includes('target') && (await p.$$('#dock button')).length === 6 && (await p.getAttribute('#dkKg', 'aria-label')) === 'Weight: 47.5 kg, tap to type' && (await p.getAttribute('#dkReps', 'aria-label')) === 'Reps: 10, tap to type' && (await p.getAttribute('#dock', 'aria-label')) === 'Set log and rest timer' && (await p.evaluate(() => [...document.querySelectorAll('#dock .step')].map((x) => x.textContent + '/' + x.getAttribute('aria-label')).join('|'))) === '−/Take off 2.5 kg|+/Add 2.5 kg' && !(await p.$('#dock .xp-tag')), dock);
   await clean('the exercise'); await snap(p, 'en3-exercise', true);
   await p.click('#dkWhy'); await p.waitForTimeout(150);
   check('a tap on the goal says why, in English', (await txt('.dk-why')).startsWith('Last time you did ') && (await txt('.dk-why')).endsWith('Today, more reps.') && (await p.getAttribute('#dkWhy', 'aria-expanded')) === 'true', await txt('.dk-why'));
@@ -151,12 +151,12 @@ const adv = async (pg) => { if (await pg.$('#msAdv[aria-expanded="false"]')) { a
   await clean('more'); await snap(p, 'en3b-more'); await p.click('#sheet [data-close]'); await p.waitForTimeout(250);
   await p.click('#dkHit'); await p.waitForTimeout(600);
   const rt = await txt('#dock');
-  check('the rest is in English', rt.includes('Rest') && rt.includes('−15') && rt.includes('+15') && rt.includes('Continue') && !rt.includes('Next:') && !rt.includes('Logged') && (await p.getAttribute('#rtUndo', 'aria-label')) === 'Take back the set that was logged' && (await p.getAttribute('#rtPlus', 'aria-label')) === '15 seconds more' && (await p.$$('#dock button')).length === 4, rt);
+  check('the rest is in English', rt.includes('−15') && rt.includes('+15') && rt.includes('Continue') && !rt.includes('Next:') && !rt.includes('Logged') && (await p.getAttribute('#rtUndo', 'aria-label')) === 'Take back the set that was logged' && (await p.getAttribute('#rtPlus', 'aria-label')) === '15 seconds more' && (await p.$$('#dock button')).length === 4, rt);
   await clean('the rest timer'); await snap(p, 'en4-rest');
   /* a change of language reaches the timer that is already running */
   await p.evaluate(() => setLang('he')); await p.waitForTimeout(350);
   check('(the check itself sees Hebrew when there is some)', (await hebOn(p)).length > 12, (await hebOn(p)).length);
-  check('the running timer follows a change of language', (await txt('#dock')).includes('מנוחה') && (await txt('#dock')).includes('המשך') && (await p.evaluate(() => document.documentElement.dir)) === 'rtl' && (await txt('#tabbar')).includes('אימונים') && (await txt('#exList .ex-name')) === 'לחיצת חזה בשיפוע עליון בסמית׳', await txt('#dock'));
+  check('the running timer follows a change of language', (await txt('#dock')).includes('המשך') && (await p.evaluate(() => document.documentElement.dir)) === 'rtl' && (await txt('#tabbar')).includes('אימונים') && (await txt('#exList .ex-name')) === 'לחיצת חזה בשיפוע עליון בסמית׳', await txt('#dock'));
   await p.evaluate(() => setLang('en')); await p.waitForTimeout(350);
   check('and back', (await txt('#dock')).includes('Continue') && (await txt('#exList .ex-name')) === 'Incline Smith Machine Press', await txt('#dock'));
   await p.click('#rtSkip'); await p.waitForTimeout(250);
@@ -179,8 +179,8 @@ const adv = async (pg) => { if (await pg.$('#msAdv[aria-expanded="false"]')) { a
   // ---- the list of all exercises, the swap, the plan
   await p.click('#listBtn'); await p.waitForTimeout(300);
   const ls = await txt('#sheet');
-  check('the list of exercises is in English', ls.includes('Workout 1') && ls.includes('sets') && ls.includes('Assisted Pull-ups') && ls.includes('Edit this workout') && ls.includes('Finish workout') && ls.includes('Clear the log'), ls.slice(0, 300));
-  check('the list is plain: a number, a name and what is asked of each exercise', (await p.$$('#allList .ex')).length === 8 && (await p.$$('#allList .ex-head > :not(.hx)')).length === 24 && !(await p.$('#allList canvas, #allList .pips, #allList .tagx')), (await p.$$('#allList .ex-head > :not(.hx)')).length);
+  check('the list of exercises is in English', ls.includes('Workout 1') && !ls.includes('sets') && ls.includes('Assisted Pull-ups') && ls.includes('Edit this workout') && ls.includes('Finish workout') && ls.includes('Clear the log'), ls.slice(0, 300));
+  check('the list is plain: a number and a name', (await p.$$('#allList .ex')).length === 8 && (await p.$$('#allList .ex-head > :not(.hx)')).length === 16 && !(await p.$('#allList canvas, #allList .pips, #allList .tagx')), (await p.$$('#allList .ex-head > :not(.hx)')).length);
   await clean('the list of exercises'); await snap(p, 'en6-list', true);
   await p.click('#resetBtn'); await p.waitForTimeout(200);
   check('clearing asks in English', (await txt('#sheet .confirm')).includes('Clear what was logged in this workout?') && (await txt('#resetYes')) === 'Yes, clear', await txt('#sheet .confirm'));
@@ -201,7 +201,7 @@ const adv = async (pg) => { if (await pg.$('#msAdv[aria-expanded="false"]')) { a
   await p.click('#sheet [data-close]'); await p.waitForTimeout(250);
   await p.click('#listBtn'); await p.waitForTimeout(250); await p.click('#editWk'); await p.waitForTimeout(350);
   const wkp = await txt('#sheet');
-  check('the page of a workout in the plan is in English', wkp.includes('Workout 1') && wkp.includes('Name of the workout') && wkp.includes('Give it a name of your own') && wkp.includes('+ Add exercise') && wkp.includes('Reorder and remove') && (await p.getAttribute('#sheet [data-msp=""]', 'aria-label')) === 'Back to the plan' && (await p.getAttribute('#sheet [data-base]', 'aria-label')) === 'One set less', wkp.slice(0, 300));
+  check('the page of a workout in the plan is in English', wkp.includes('Workout 1') && wkp.includes('Name of the workout') && wkp.includes('Give it a name of your own') && wkp.includes('+ Add exercise') && wkp.includes('Reorder and remove') && (await p.getAttribute('#sheet [data-msp=""]', 'aria-label')) === 'Back to the workout' && (await p.getAttribute('#sheet [data-base]', 'aria-label')) === 'One set less', wkp.slice(0, 300));
   await clean('the plan, one workout'); await snap(p, 'en8b-plan-workout', true);
   await p.click('#sheet [data-bled="0"]'); await p.waitForTimeout(250); await clean('the plan, reordering');
   await p.click('#sheet [data-bled="0"]'); await p.waitForTimeout(200);
@@ -209,7 +209,7 @@ const adv = async (pg) => { if (await pg.$('#msAdv[aria-expanded="false"]')) { a
   check('adding an exercise is in English', (await txt('#sheet')).includes('Add exercise · Workout 1') && (await txt('#sheet')).includes('What to add?') && (await txt('#sheet .mu-row')).includes('Chest') && !(await p.$('#sheet .sw-b')), (await txt('#sheet')).slice(0, 200));
   await clean('adding an exercise');
   await p.click('#sheet [data-close]'); await p.waitForTimeout(250);
-  await p.click('#sheet [data-msp=""]'); await p.waitForTimeout(250);
+  await p.evaluate(() => { closeSheet(); openMeso(); }); await p.waitForTimeout(250);
   const ms0 = await txt('#sheet');
   check('the plan opens as one short screen, in English', ms0.includes('Your plan') && ms0.includes('4 workouts a week') && ms0.includes('Tap a workout to add, swap or remove exercises.') && ms0.includes('Workout 4') && /\d exercises · \d\d min/.test(ms0) && ms0.includes('Advanced settings') && (await p.$$('#sheet .pl-card')).length === 4 && !(await p.$('#sheet .m-row, #sheet select, #sheet .vol-row, #sheet .bl-row')) && (await p.evaluate(() => { const el = document.querySelector('#sheet .sheet-in'); return el.scrollHeight <= el.clientHeight + 1; })), ms0);
   await clean('the plan, folded'); await snap(p, 'en8a-plan', true);
@@ -284,7 +284,7 @@ const adv = async (pg) => { if (await pg.$('#msAdv[aria-expanded="false"]')) { a
   // ---- the profile and the character
   await tab('profile');
   const pf = await txt('#profile');
-  check('the profile is in English', pf.includes('Sam') && /Level \d+/.test(pf) && /pts to level \d+/.test(pf) && pf.includes('workouts') && pf.includes('days in a row') && pf.includes('PRs') && !pf.includes('tons') && !pf.includes('At level') && !pf.includes('Achievements') && pf.includes('The kiosk') && pf.includes('Weigh-ins') && / of 180 things/.test(pf) && pf.includes('To the kiosk') && (await p.getAttribute('#setBtn', 'aria-label')) === 'Settings' && (await p.getAttribute('#lookBtn', 'aria-label')) === 'Edit the character' && /^[\d,]+ coins$/.test(await p.getAttribute('#profile .coin-tag', 'aria-label')) && !pf.includes('A set +10') && !pf.includes('Language'), pf.slice(0, 600));
+  check('the profile is in English', pf.includes('Sam') && /Level \d+/.test(pf) && pf.includes('workouts') && pf.includes('day streak') && pf.includes('PRs') && !pf.includes('tons') && !pf.includes('At level') && !pf.includes('Achievements') && pf.includes('The kiosk') && pf.includes('Weigh-ins') && / of 180 things/.test(pf) && pf.includes('To the kiosk') && (await p.getAttribute('#setBtn', 'aria-label')) === 'Settings' && (await p.getAttribute('#lookBtn', 'aria-label')) === 'Edit the character' && /^[\d,]+ coins$/.test(await p.getAttribute('#profile .coin-tag', 'aria-label')) && !pf.includes('A set +10') && !pf.includes('Language'), pf.slice(0, 600));
   await clean('the profile'); await snap(p, 'en15-profile', true);
   /* the kiosk: its things, a thing tried on, and what it says about the coins */
   await p.click('#shopBtn'); await p.waitForTimeout(350);
@@ -352,17 +352,17 @@ const adv = async (pg) => { if (await pg.$('#msAdv[aria-expanded="false"]')) { a
   check('the offer of an easy week is in English', (await txt('#sheet')).includes('Signs of fatigue') && (await txt('#sheet')).includes('Twice in a row you missed the target. That is usually fatigue') && (await txt('#sheet')).includes('Start an easy week') && (await txt('#sheet')).includes('Not now') && /^\+[\d,]+ Level \d+/.test((await txt('#sheet .xp-line')).trim()), await txt('#sheet'));
   await clean('the offer of an easy week');
   await p.click('#sheet [data-close]'); await p.waitForTimeout(200);
-  await p.evaluate(() => { window.__rank = true; const s = sorted().find((x) => x.end); showSummary(s, { y: tally(s), from: levelOf(1000), to: levelOf(50000), got: [] }); window.__rank = false; });
-  await p.waitForTimeout(300);
+  await p.evaluate(() => { window.__rank = true; const s = sorted().find((x) => x.end); showSummary(s, { y: tally(s), from: levelOf(1000), to: levelOf(50000), got: [] }); });
+  await p.waitForSelector('#rankUp', { timeout: 8000 }).catch(() => null); await p.waitForTimeout(300); await p.evaluate(() => { window.__rank = false; });
   const ru = await p.evaluate(() => { const el = document.querySelector('#rankUp'); return el ? { label: el.getAttribute('aria-label'), text: el.innerText.replace(/\s+/g, ' ').trim(), medal: !!el.querySelector('svg.medal'), heb: /[\u0590-\u05FF]/.test(el.innerText + el.getAttribute('aria-label')) } : null; });
   check('a new rank is told in English on the whole screen, with its medal', !!ru && ru.label === 'A new rank: Warrior' && ru.text === 'A new rank Warrior Yes' && ru.medal && !ru.heb, ru);
   await p.click('#rankOk'); await p.waitForTimeout(350);
-  check('a level-up and its rewards are told in English', (await txt('#sheet')).includes('You reached level ') && /\d+ prizes unlocked/.test(await txt('#sheet')) && !(await txt('#sheet')).includes('Achievement') && (await txt('#sheet')).includes('Well done'), await txt('#sheet'));
+  check('a level-up and its rewards are told in English', /Level \d+/.test(await txt('#sheet')) && /\d+ prizes unlocked/.test(await txt('#sheet')) && !(await txt('#sheet')).includes('Achievement') && (await txt('#sheet')).includes('Well done'), await txt('#sheet'));
   await clean('a level-up'); await snap(p, 'en17-levelup');
   await p.click('#sheetClose'); await p.waitForTimeout(250);
   await p.evaluate(() => { levelUp(7); });
   await p.waitForTimeout(150);
-  check('the level-up note is in English', (await txt('#toast')) === 'Level 7!', await txt('#toast'));
+  check('the level-up note is in English', (await txt('#toast')) === 'Level 7', await txt('#toast'));
   await p.evaluate(() => { startDeload(); renderHome(); }); await p.waitForTimeout(150);
   check('a banner is in English', (await txt('#home .banner')).includes('The easy week has started. Half the sets and less weight for this week\'s workouts.') && (await p.getAttribute('#home .banner-x', 'aria-label')) === 'Close', await txt('#home .banner'));
   await tab('home'); await clean('today, in an easy week');

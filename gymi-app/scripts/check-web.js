@@ -28,7 +28,7 @@ const check = (name, cond, info) => (cond ? ok : bad).push(name + (cond ? '' : '
   check('the page says it is saved on this device', (await txt('#syncNote')).includes('במכשיר'), await txt('#syncNote'));
   await f.click('#homeGo'); await f.waitForTimeout(600);
   /* the question about today's length: the whole workout */
-  { const t = await f.$('#pre [data-time="0"]'); if (t) { await t.click(); await f.waitForTimeout(350); } }
+  { const t = await f.$('#tqGo'); if (t) { await t.click(); await f.waitForTimeout(350); } }
   /* then today's workout, and the screen of the first exercise: each is left by its one button */
   for (const k of ['#eqGo', '#xiGo']) { const t = await f.waitForSelector(k, { state: 'visible', timeout: 4000 }).catch(() => null); if (t) { await t.click(); await f.waitForTimeout(450); } }
   await f.click('#dkKg'); await f.fill('#dkKgIn', '60'); await p.keyboard.press('Enter'); await f.waitForTimeout(150);

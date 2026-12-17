@@ -34,7 +34,7 @@ function cursor() {
 const anyLeft = (s) => exList(S.tab, s).some((x) => firstUndone(s, x) >= 0);
 /* ---- four places: today, one workout, the profile, progress ---- */
 function setView(v, keep) {
-  if (v !== 'workout') exIntroOff();
+  if (v !== 'workout') { exIntroOff(); mapHide(); }
   S.view = v; $('#app').dataset.view = v; $('#app').dataset.w = posOf(S.tab) % 5;
   for (const b of $$('#tabbar [data-view]')) { if (b.dataset.view === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
   if (v === 'profile') renderProfile(); else if (v === 'journey') renderJourney();
@@ -48,7 +48,7 @@ function arrive(v) {
   clearTimeout(S.enterT); S.enterT = setTimeout(() => el.classList.remove('enter'), 1500);
 }
 /* what belongs to the workout on screen (the open exercise, a set being edited, the rest and its Undo) is let go when another workout opens */
-function leaveWorkout() { S.open = null; S.edit = null; S.drafts = {}; S.resetAsk = false; S.fbFor = null; S.preOpen = false; S.banner = ''; S.bannerKind = ''; clearTimeout(S.slideT); if (rest.on) { clearInterval(rest.iv); rest.on = false; rest.last = null; } }
+function leaveWorkout() { S.open = null; S.edit = null; S.drafts = {}; S.resetAsk = false; S.fbFor = null; S.preOpen = false; S.banner = ''; S.bannerKind = ''; clearTimeout(S.slideT); if (rest.on) { clearInterval(rest.iv); rest.on = false; rest.last = null; } S.ptsSeen = null; mapHide(); }
 /* open a workout: the one that is next (from the big button) or one picked from the week */
 function openWorkout(w, picked) {
   if (picked) S.touched = true;
@@ -58,11 +58,11 @@ function openWorkout(w, picked) {
   const demo = typeof TR !== 'undefined' && TR.on && TR.steps.some((x) => x.leave);
   S.tab = w; if (demo) { setDay(w, 0); S.timeAsk = null; S.eqAsk = null; } setView('workout'); renderAll();
   /* a workout that has not begun opens on its first exercise, under the purple screen (after the questions before it, when there are any) */
-  const s = live(w); if (!demo && !(s && hasDone(s)) && !$('#app').classList.contains('pre-on')) exIntro(shown(), true);
+  const s = live(w); if (!demo && !(s && hasDone(s)) && !$('#app').classList.contains('pre-on')) mapIntro(() => exIntro(shown(), true));
 }
 /* how long a workout really takes (see workMins) */
 /* w: the workout the list belongs to, when today it may have been cut to a time the lifter chose */
-const minsOf = (list, w) => (w != null && dayOf(w) ? workMins(list) : fullMins(list));
+const minsOf = (list, w) => (w != null && dayOf(w) && dayOf(w).min ? workMins(list) : fullMins(list));
 const bannerHTML = () => (S.banner ? '<div class="banner ' + (S.bannerKind || '') + '"><p>' + S.banner + '</p><button type="button" class="banner-x" aria-label="' + say('סגור', 'Close') + '">' + ICON.x + '</button></div>' : '');
 /* the line of the road between two stops: (x in hundredths of the width, y in pixels), a curve that leaves and arrives straight down */
 /* when a workout of this week was finished, in a word: today, yesterday, the day of the week, a date once a week has passed */
@@ -138,7 +138,7 @@ const totals = () => { const s = live(S.tab), l = exList(S.tab, s); return { tot
 /* how far the workout is: one quiet bar of the sets done */
 function updateProgress() {
   const t = totals(), pct = t.total ? Math.round((Math.min(t.dn, t.total) / t.total) * 100) : 0;
-  $('#wkBar').innerHTML = '<div class="bar" role="img" aria-label="' + t.dn + say(' מתוך ', ' of ') + t.total + say(' סטים', ' sets') + '"><i style="width:' + pct + '%"></i></div>';
+  $('#wkBar').innerHTML = ptsPill() + '<div class="bar" role="img" aria-label="' + t.dn + say(' מתוך ', ' of ') + t.total + say(' סטים', ' sets') + '"><i style="width:' + pct + '%"></i></div>';
 }
 /* the top of a workout: its name, and which exercise of it is on screen */
 function renderHero() {
@@ -149,18 +149,15 @@ function renderHero() {
   $('#hero').innerHTML = bannerHTML();
   updateProgress();
 }
-/* one row of the list of all exercises: its place, its name and what it asks for. Once it is under way, how far it is */
+/* one row of the list of all exercises: its place and its name */
 function rowHTML(e, i, s) {
-  const dn = doneCount(s, e), off = e.cut && e.sets === 0, full = !off && dn >= e.sets, part = dn > 0 && !full && !off;
+  const off = e.cut && e.sets === 0, full = !off && doneCount(s, e) >= e.sets;
   return '<li class="ex' + (full ? ' done' : '') + (off ? ' off' : '') + '" data-id="' + e.id + '">' +
     '<button class="ex-head" type="button">' +
     '<span class="ex-n">' + (off ? '–' : full ? ICON.check : i + 1) + '</span>' +
     '<span class="ex-title"><span class="ex-name">' + e.nm + '</span>' + (e.cut ? '<span class="ex-sub">' + (off ? say('בוטל היום', 'Off today') : say('קוצר היום', 'Cut short today')) + '</span>' : '') + '</span>' +
-    '<span class="ex-rx' + (part ? ' part' : '') + '">' + (part ? dn + say(' מתוך ', ' of ') + e.sets : cnt(off ? e.n0 : e.sets, 'סטים', 'סט אחד', 'sets', 'set') + ' · ' + Ltr(e.reps) + say(' חז׳', ' reps')) + '</span>' +
     '</button></li>';
 }
-/* a set on its button: the weight over the reps, each with its word; the reps alone when there is no weight */
-const setVal = (r, mv) => (r.kg != null ? '<span class="sv"><b>' + Ltr(fmtKg(r.kg)) + '</b><small>' + say('ק״ג', 'kg') + '</small></span>' : '') + '<span class="sv"><b>' + (r.reps != null ? r.reps : '–') + '</b><small>' + repWord(mv) + '</small></span>';
 /* the sets of the exercise on screen as one slim row: what was lifted, then what is aimed for */
 function setsHTML(e) {
   const s = live(S.tab), r = rowsOf(s, e.id), cur = cursor(), fu = firstUndone(s, e), T0 = fu >= 0 ? targetOf(e, fu, s) : null;
@@ -170,7 +167,7 @@ function setsHTML(e) {
     const label = say('סט ', 'Set ') + (i + 1) + (on ? ': ' + rowWords(row) + (row.pr ? say(', שיא', ', personal best') : '') + say(', עריכה', ', edit') : T ? say(', יעד ', ', target ') + rowWords(T) : '');
     const pop = on && S.justDone && S.justDone.ex === e.id && S.justDone.i === i && Date.now() - S.justDone.t < 1200;
     h += '<button class="setp' + (on ? ' done' : isCur ? ' cur' : '') + (ed ? ' cur' : '') + (pop ? ' pop' + (row.pr ? ' pr-pop' : '') : '') + '" type="button" data-i="' + i + '" aria-label="' + label + '">' +
-      (on ? (row.pr ? '<span class="pr" aria-hidden="true">' + glyph('star') + '</span>' : '') + '<span class="v">' + setVal(row, e.mv) + '</span>' : '<span class="hint">' + say('סט ', 'Set ') + (i + 1) + '</span>') + '</button>';
+      '<i>' + (on ? Ltr((row.kg != null ? fmtKg(row.kg) + '×' : '') + (row.reps != null ? row.reps : '–')) : '') + '</i></button>';
   }
   if (e.cut) h += '<p class="cut-note">' + (e.sets ? say('שאר הסטים בוטלו היום בגלל כאב', 'The remaining sets are off today because of pain.') : say('בוטל היום בגלל כאב', 'Off today because of pain.')) + '</p>';
   return h;
@@ -195,29 +192,34 @@ function painNote(e, s) {
       : '<p>' + (LIB[alt].jf ? say('נוח יותר למפרקים ', 'Easier on the joints: ') : say('אפשר במקום ', 'Instead, you could do: ')) + mvName(alt) + '</p><button class="btn" type="button" data-swapto="' + e.id + ':' + alt + '">' + say('להחליף מהאימון הבא', 'Swap from next workout') + '</button>') +
     '<p class="fine">' + say('אם הכאב נמשך כדאי להיבדק', 'If the pain goes on, have it checked.') + '</p></div>';
 }
-/* what is asked in this exercise, as one line of plain text. How many sets there are is what the row of sets shows */
-function rxLine(e, s) {
-  const rir = rirOf(e, s);
-  return Ltr(e.reps) + ' ' + repWord(e.mv) + (e.suf ? ' ' + e.suf : '');
-}
 /* the muscles an exercise works, as chips: the main one in its colour, the helpers grey */
 const TONE = { chest: 'chest', back: 'back', delts: 'sh', fdelt: 'sh', biceps: 'arm', triceps: 'arm', quads: 'leg', hams: 'leg', glutes: 'leg', calves: 'leg', abs: 'core' };
 const toneOf = (mu) => TONE[mu] || 'core';
 const musOf = (mv) => { const L = LIB[mv]; return [L.p].concat(L.s || []).filter((k, j, a) => MUSCLE[k] && a.indexOf(k) === j).slice(0, 3); };
 const musChips = (mv) => '<p class="mus-chips tn-' + toneOf(LIB[mv].p) + '">' + musOf(mv).map((k, j) => '<span' + (j ? '' : ' class="p"') + '>' + muName(k) + '</span>').join('') + '</p>';
-/* the demo, with the two things that are a tap away on its corners (the details of the exercise, and everything else), then the sets */
+/* the gym behind the demo: windows, a rack of weights and a floor. The floor is moved to the feet of the figure (see fitCanvas) */
+const GYM_ROOM = (() => {
+  const bell = (x, y, s, a, b) => '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><rect x="8" y="5" width="20" height="5" rx="2" fill="' + b + '"/><rect width="11" height="15" rx="3.5" fill="' + a + '"/><rect x="25" width="11" height="15" rx="3.5" fill="' + a + '"/></g>';
+  let h = '<path d="M-200 -300H590V400H-200Z" fill="var(--gy-wall)"/><path d="M-200 0H590V36H-200Z" fill="var(--gy-top)"/>';
+  for (const x of [-102, 22, 146, 270, 394]) h += '<rect x="' + x + '" y="52" width="100" height="150" rx="12" fill="var(--gy-sky)" stroke="var(--gy-frame)" stroke-width="7"/><path d="M' + (x + 5) + ' 172q18-34 40-12q16-30 50-2v36q0 4-5 4H' + (x + 10) + 'q-5 0-5-5z" fill="var(--gy-tree)"/><circle cx="' + (x + 74) + '" cy="84" r="11" fill="#FFE9A8"/><path d="M' + (x + 14) + ' 120L' + (x + 48) + ' 62M' + (x + 26) + ' 140L' + (x + 66) + ' 72" stroke="#fff" stroke-width="7" opacity=".4" stroke-linecap="round"/><path d="M' + (x + 50) + ' 52V202" stroke="var(--gy-frame)" stroke-width="5"/>';
+  h += '<rect x="-120" y="248" width="632" height="9" rx="4" fill="var(--gy-rack)"/><rect x="-120" y="288" width="632" height="9" rx="4" fill="var(--gy-rack)"/><path d="M34 248V400M358 248V400" stroke="var(--gy-rack)" stroke-width="9"/>';
+  for (let k = -3; k < 10; k++) h += bell(46 + k * 45, 232, 0.95, 'var(--gy-w1)', 'var(--gy-w2)') + bell(42 + k * 45, 270, 1.08, k % 3 ? 'var(--gy-w1)' : 'var(--gy-w3)', 'var(--gy-w2)');
+  return '<span class="gym" aria-hidden="true"><svg viewBox="0 0 390 400" preserveAspectRatio="xMidYMax slice">' + h + '</svg><i class="gy-f"></i></span>';
+})();
+const stageHTML = () => '<button class="stage-wrap" type="button" aria-label="' + say('עצירה והמשך של ההדמיה', 'Pause or play the demo') + '">' + GYM_ROOM + '<i class="beat" aria-hidden="true"></i><canvas class="stage" aria-hidden="true"></canvas><span class="pz" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span></button>';
+/* the demo in the gym, with the details and the swap on its corners, and the sets under it */
 function bodyHTML(e) {
-  return '<div class="stage-box"><div class="stage-wrap"><canvas class="stage" aria-hidden="true"></canvas></div></div>' +
-    '<div class="ex-row"><button class="st-btn how" type="button">' + ICON.info + '<span>' + say('פירוט', 'Details') + '</span></button>' + musChips(e.mv) +
-    '<button class="st-btn swp" type="button"' + (rowsOf(live(S.tab), e.id).some(isDone) ? ' aria-disabled="true"' : '') + '>' + ICON.swap + '<span>' + say('החלף', 'Swap') + '</span></button></div>' +
+  return '<div class="stage-box">' + stageHTML() +
+    '<button class="rd-btn how" type="button" aria-label="' + say('פירוט', 'Details') + '">' + ICON.info + '</button>' +
+    '<button class="rd-btn swp" type="button" aria-label="' + say('החלף', 'Swap') + '"' + (rowsOf(live(S.tab), e.id).some(isDone) ? ' aria-disabled="true"' : '') + '>' + ICON.swap + '</button></div>' +
     '<div class="sets">' + setsHTML(e) + '</div>';
 }
-/* the exercise on screen: its name and what is asked, the demo, and the sets */
+/* the exercise on screen: its name, the demo, and the sets */
 function focusHTML(e, i, n) {
   const off = e.cut && e.sets === 0, s = live(S.tab), full = !off && doneCount(s, e) >= e.sets;
   return '<li class="ex open' + (full ? ' done' : '') + (off ? ' off' : '') + '" data-id="' + e.id + '">' +
     '<div class="fx-head"><button class="fx-nav" id="exPrev" type="button" aria-label="' + say('התרגיל הקודם', 'Previous exercise') + '"' + (i > 0 ? '' : ' disabled') + '>' + ICON.back + '</button>' +
-    '<div class="fx-t"><h1 class="ex-name">' + e.nm + '</h1><p class="fx-rx">' + rxLine(e, s) + '</p></div>' +
+    '<div class="fx-t"><h1 class="ex-name">' + e.nm + '</h1></div>' +
     '<button class="fx-nav" id="exNext" type="button" aria-label="' + say('התרגיל הבא', 'Next exercise') + '"' + (i < n - 1 ? '' : ' disabled') + '>' + ICON.fwd + '</button></div>' +
     '<div class="ex-body" id="body-' + e.id + '">' + bodyHTML(e) + '</div></li>';
 }
@@ -314,7 +316,7 @@ function renderList(dir) {
   S.open = e.id;
   box.innerHTML = focusHTML(e, list.findIndex((x) => x.id === e.id), list.length);
   if (dir && !reduced) box.firstElementChild.classList.add(dir > 0 ? 'in-next' : 'in-prev');
-  startPlayer($('.stage', box), e.a, box);
+  startPlayer($('.stage', box), e.a, box, 'none');
   renderHero(); markCur(); fitStage();
 }
 function renderAll() { renderMe(); renderHome(); renderPre(); renderHero(); renderList(); renderHistory(); renderDock(); if (S.sheet === 'list') renderListSheet(); else if (S.sheet === 'set') renderSettings(); else if (S.sheet === 'shop') renderShop(); freshLogged(); markLive(); }
@@ -341,16 +343,16 @@ function refreshEx(e) {
   if (li) {
     const s = live(S.tab), off = e.cut && e.sets === 0;
     li.classList.toggle('done', !off && doneCount(s, e) >= e.sets); li.classList.toggle('off', off);
-    $('.sets', li).innerHTML = setsHTML(e); $('.fx-rx', li).innerHTML = rxLine(e, s);
+    $('.sets', li).innerHTML = setsHTML(e);
   }
   markCur(); updateProgress();
 }
 /* ---- every exercise of this workout in one list: jump to one, see the week, finish or clear the workout ---- */
 function renderListSheet() {
-  const sh = $('#sheet'), old = $('.sheet-in', sh), top = old ? old.scrollTop : 0, s = live(S.tab), list = exList(S.tab, s), t = totals(), P = phase(S.tab, s);
-  sh.innerHTML = '<div class="sheet-in ls" role="dialog" aria-modal="true" aria-label="' + say('כל התרגילים', 'All exercises') + '"><div class="ed-h"><div><p class="kicker">' + (P.dl ? say('שבוע קל', 'Easy week') : wkOrd(S.tab)) + ' · ' + t.dn + say(' מתוך ', ' of ') + t.total + say(' סטים', ' sets') + '</p><h2>' + wkName(S.tab) + '</h2></div><button class="icon-btn" data-close="1" type="button" aria-label="' + say('סגור', 'Close') + '">' + ICON.x + '</button></div>' +
+  const sh = $('#sheet'), old = $('.sheet-in', sh), top = old ? old.scrollTop : 0, s = live(S.tab), list = exList(S.tab, s), P = phase(S.tab, s);
+  sh.innerHTML = '<div class="sheet-in ls" role="dialog" aria-modal="true" aria-label="' + say('כל התרגילים', 'All exercises') + '"><div class="ed-h"><div>' + (P.dl ? '<p class="kicker">' + say('שבוע קל', 'Easy week') + '</p>' : '') + '<h2>' + wkName(S.tab) + '</h2></div><button class="icon-btn" data-close="1" type="button" aria-label="' + say('סגור', 'Close') + '">' + ICON.x + '</button></div>' +
     '<ol class="ex-list" id="allList">' + list.map((e, i) => rowHTML(e, i, s)).join('') + '</ol>' +
-    '<div class="ls-links"><button class="link" id="editWk" type="button">' + say('עריכת האימון', 'Edit this workout') + '</button>' + ((!s || !hasDone(s)) && timeInfo(S.tab).opts.length ? '<button class="link" id="timeAgain" type="button">' + say('פחות זמן היום', 'Less time today') + '</button>' : '') + ((!s || !hasDone(s)) && !P.dl && preMuscles(S.tab).length ? '<button class="link" id="preAgain" type="button">' + say('שאלת ההתאוששות', 'Recovery check') + '</button>' : '') + '</div>' +
+    '<div class="ls-links"><button class="link" id="editWk" type="button">' + say('עריכת האימון', 'Edit this workout') + '</button>' + ((!s || !hasDone(s)) && !P.dl && preMuscles(S.tab).length ? '<button class="link" id="preAgain" type="button">' + say('שאלת ההתאוששות', 'Recovery check') + '</button>' : '') + '</div>' +
     (s ? '<div class="ls-act"><button class="btn big" id="finishBtn" type="button"' + (hasDone(s) ? '' : ' disabled') + '>' + say('סיים אימון', 'Finish workout') + '</button>' +
       (S.resetAsk ? '<span class="confirm"><span>' + say('למחוק את הרישום של האימון', 'Clear what was logged in this workout?') + '</span><button class="btn danger" id="resetYes" type="button">' + say('כן נקה', 'Yes, clear') + '</button><button class="btn" id="resetNo" type="button">' + say('ביטול', 'Cancel') + '</button></span>' : '<button class="link" id="resetBtn" type="button">' + say('נקה רישום', 'Clear the log') + '</button>') + '</div>' : '') + '</div>';
   $('.sheet-in', sh).scrollTop = top; markCur();
@@ -361,9 +363,8 @@ function listSheetClick(ev, id) {
   if (S.sheet !== 'list') return false;
   const li = ev.target.closest('#allList .ex');
   if (li) { const d = li.dataset.id; S.touched = true; S.edit = null; closeSheet(); openEx(d, true); renderDock(); return true; }
-  if (id === 'editWk') { openMeso('ex', S.tab); return true; }
+  if (id === 'editWk') { const b = $('#sheet .sheet-in'); openMeso('ex', S.tab, b ? b.scrollTop : 0); return true; }
   if (id === 'preAgain') { S.preSkip = null; S.preOpen = true; closeSheet(); afterPre(); return true; }
-  if (id === 'timeAgain') { delete S.day[S.tab]; S.timeAsk = S.tab; S.open = null; closeSheet(); afterPre(); return true; }
   if (id === 'finishBtn') { closeSheet(); finishWorkout(); return true; }
   if (id === 'resetBtn' || id === 'resetNo') { S.resetAsk = id === 'resetBtn'; renderListSheet(); return true; }
   if (id === 'resetYes') {
@@ -376,9 +377,7 @@ function listSheetClick(ev, id) {
 function refreshOpenSets() { const e = S.open && findEx(S.open), li = e && $('#exList .ex.open .sets'); if (li) li.innerHTML = setsHTML(e); }
 
 /* ================================================================== dock: log a set with one tap, rest timer */
-const rest = { on: false, start: 0, min: 0, max: 0, iv: 0, minHit: false, ended: 0, label: null, last: null, lit: -1 };
-/* the 60 ticks around the rest ring, one for each second of a minute's turn */
-const RT_TICKS = Array.from({ length: 60 }, (_, k) => { const a = (k / 60) * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a); return '<line x1="' + (100 + 93 * c).toFixed(1) + '" y1="' + (100 + 93 * s).toFixed(1) + '" x2="' + (100 + (k % 5 ? 98 : 99.5) * c).toFixed(1) + '" y2="' + (100 + (k % 5 ? 98 : 99.5) * s).toFixed(1) + '"/>'; }).join('');
+const rest = { on: false, start: 0, min: 0, max: 0, iv: 0, minHit: false, ended: 0, label: null, last: null, fresh: false };
 let actx = null, wake = null, logBusy = false;
 function primeAudio() { try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { actx = null; } }
 function beep(n) {
@@ -427,9 +426,9 @@ const isBw = (mv) => !!(LIB[mv] && (LIB[mv].bw || LIB[mv].eq === 'bw'));
    A target is shown a shade lighter until it is confirmed or changed; a tap on a number opens typing */
 function numsHTML(kg, reps, ghostKg, ghostReps, mv) {
   const inc = incOf(mv), up = inc, unit = say(' ק״ג', ' kg'), help = !!LIB[mv].inv;
-  return '<div class="dk-nums"><div class="num" role="group" aria-label="' + say('משקל', 'Weight') + '"><button class="step" type="button" data-d="-1" aria-label="' + say('הפחת ', 'Take off ') + fmtKg(inc) + unit + '">' + Ltr('−' + fmtKg(inc)) + '</button>' +
+  return '<div class="dk-nums"><div class="num" role="group" aria-label="' + say('משקל', 'Weight') + '"><button class="step" type="button" data-d="-1" aria-label="' + say('הפחת ', 'Take off ') + fmtKg(inc) + unit + '">−</button>' +
     '<div class="dk-kg' + (ghostKg ? ' ghost' : '') + '" id="dkKg" role="button" tabindex="0" aria-label="' + kgSay(kg) + '">' + kgHTML(kg, isBw(mv), help) + '</div>' +
-    '<button class="step" type="button" data-d="1" aria-label="' + say('הוסף ', 'Add ') + fmtKg(up) + unit + '">' + Ltr('+' + fmtKg(up)) + '</button></div>' +
+    '<button class="step" type="button" data-d="1" aria-label="' + say('הוסף ', 'Add ') + fmtKg(up) + unit + '">+</button></div>' +
     '<div class="num" role="group" aria-label="' + say('חזרות', 'Reps') + '"><button class="rstep" type="button" data-d="-1" aria-label="' + say('הפחת חזרה', 'One rep less') + '">−</button>' +
     '<div class="dk-reps' + (ghostReps ? ' ghost' : '') + '" id="dkReps" role="button" tabindex="0" aria-label="' + repsSay(reps) + '">' + repsHTML(reps) + '</div>' +
     '<button class="rstep" type="button" data-d="1" aria-label="' + say('הוסף חזרה', 'One rep more') + '">+</button></div></div>';
@@ -457,22 +456,22 @@ function closeFb() {
 /* "swap from the next workout", offered next to a pain report */
 function swapNext(exId, mv) { swapTo(exId, mv, true); renderDock(); if (S.open) refreshEx({ id: S.open }); }
 function renderDock() {
-  const dock = $('#dock'), s = live(S.tab), fbp = fbPanel(s), done = say('כל הסטים בוצעו', 'Every set is done'), fin = '<button class="btn primary" id="dkFinish" type="button">' + say('סיים אימון', 'Finish workout') + '</button>';
+  if (!rest.on && MAP.on === 'rest') mapHide();
+  const dock = $('#dock'), s = live(S.tab), fbp = fbPanel(s), done = say('כל הסטים בוצעו', 'Every set is done'), fin = '<button class="btn primary big" id="dkFinish" type="button">' + say('סיים אימון', 'Finish workout') + '</button>';
   let cls = 'dock', h;
   if (rest.on) {
-    /* the rest takes the whole screen: the time in the middle, what was just logged above it (and a way to take it back),
-       the question about a finished exercise, and at the foot what comes next and the way on */
-    const L = rest.last; cls += ' rest'; rest.lit = -1;
-    h = '<div class="rt-top"><button class="rt-undo" id="rtUndo" type="button" aria-label="' + say('ביטול הסט שנרשם', 'Take back the set that was logged') + '"' + (L ? '' : ' hidden') + '>' + ICON.undo + '</button><span class="rt-k">' + say('מנוחה', 'Rest') + '</span><span class="rt-sp"></span></div>' +
-      '<div class="rt"><div class="rt-ring"><svg viewBox="0 0 200 200" aria-hidden="true"><g class="rt-ticks" id="rtTicks">' + RT_TICKS + '</g><circle class="t" cx="100" cy="100" r="82"/><circle class="f" id="rtFill" cx="100" cy="100" r="82" pathLength="100"/><circle class="h" id="rtHead" cx="182" cy="100" r="7"/></svg>' +
-      '<div class="rt-mid"><div class="rt-time" id="rtTime">0:00</div><div class="rt-word" id="rtWord"></div></div></div>' +
-      '<div class="rt-adj"><button type="button" id="rtMinus" aria-label="' + say('הפחת 15 שניות', '15 seconds less') + '">' + Ltr('−15') + '</button><button type="button" id="rtPlus" aria-label="' + say('הוסף 15 שניות', '15 seconds more') + '">' + Ltr('+15') + '</button></div></div>' +
+    /* the rest takes the whole screen: behind it the map of the workout, at its side a small clock, and at the foot the way on */
+    const L = rest.last, bn = (d) => '<button type="button" id="' + (d > 0 ? 'rtPlus' : 'rtMinus') + '" aria-label="' + (d > 0 ? say('הוסף 15 שניות', '15 seconds more') : say('הפחת 15 שניות', '15 seconds less')) + '">' + Ltr(d > 0 ? '+15' : '−15') + '</button>';
+    cls += ' rest' + (mapOk() ? ' mapped' : '') + (rest.fresh ? ' fresh' : ''); rest.fresh = false;
+    h = '<div class="rt-top"><button class="rt-undo" id="rtUndo" type="button" aria-label="' + say('ביטול הסט שנרשם', 'Take back the set that was logged') + '"' + (L ? '' : ' hidden') + '>' + ICON.undo + '</button>' + ptsPill() + '<span class="rt-sp"></span></div>' +
+      '<div class="rt"><div class="rt-clock"><div class="rt-ring"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="t" cx="100" cy="100" r="82"/><circle class="f" id="rtFill" cx="100" cy="100" r="82" pathLength="100"/></svg>' +
+      '<div class="rt-time" id="rtTime">0:00</div></div>' + bn(1) + bn(-1) + '<div class="rt-word" id="rtWord"></div></div></div>' +
       '<div class="rt-foot"><button type="button" id="rtSkip" class="go">' + say('המשך', 'Continue') + '</button></div>';
   } else if (fbp && (S.fbFor === S.open || !anyLeft(s))) {
     /* no rest is running: the question stands above the way on, and never in its way */
     S.edit = null;
     h = fbp + (anyLeft(s) ? '<div class="dk-row"><div class="dk-msg">' + say('התרגיל הושלם', 'Exercise done') + '</div><button class="btn primary" id="dkNext" type="button">' + say('לתרגיל הבא', 'Next exercise') + ICON.fwd + '</button></div>'
-      : '<div class="dk-row"><div class="dk-msg">' + done + '</div>' + fin + '</div>');
+      : '<p class="sr">' + done + '</p>' + fin);
   } else if (S.edit && findEx(S.edit.ex) && isDone(rowsOf(s, S.edit.ex)[S.edit.i])) {
     const e = findEx(S.edit.ex), row = rowsOf(s, e.id)[S.edit.i];
     h = '<div class="dk-top"><span class="dk-set">' + say('עריכת סט ', 'Editing set ') + '<b>' + (S.edit.i + 1) + '</b></span>' +
@@ -489,7 +488,7 @@ function renderDock() {
         numsHTML(curKg(e, i, s, T), curReps(e, i, s, T), !!T && !(d && d.kg !== undefined), !!T && !(d && d.reps != null), e.mv) +
         '<button class="hit" id="dkHit" type="button">' + ICON.check + '<span>' + say('סיימתי סט', 'Set done') + '</span></button>';
     } else if (anyLeft(s)) h = '<div class="dk-row"><div class="dk-msg">' + say('התרגיל הושלם', 'Exercise done') + '</div><button class="btn primary" id="dkNext" type="button">' + say('לתרגיל הבא', 'Next exercise') + ICON.fwd + '</button></div>';
-    else h = '<div class="dk-row"><div class="dk-msg">' + done + '</div>' + (s && hasDone(s) ? fin : '') + '</div>';
+    else h = s && hasDone(s) ? '<p class="sr">' + done + '</p>' + fin : '<div class="dk-row"><div class="dk-msg">' + done + '</div></div>';
   }
   dock.className = cls; dock.innerHTML = '<div class="dock-in">' + h + '</div>';
   if (rest.on) tickRest();
@@ -548,7 +547,7 @@ function logSet(el) {
   const s = ensure(S.tab), kg = curKg(t.e, t.i, s), r = curReps(t.e, t.i, s);
   if (r == null || r < 1 || r > MAX_REPS) return;
   logBusy = true; if (el) el.classList.add('hit-on'); primeAudio(); keepAwake();
-  setTimeout(() => { logBusy = false; commitSet(t.e, t.i, kg, r); }, el && !reduced ? 180 : 0);
+  setTimeout(() => { logBusy = false; dockGhost(); commitSet(t.e, t.i, kg, r); }, el && !reduced ? 200 : 0);
 }
 function writeRow(e, i, kg, reps) {
   kg = capKg(kg); reps = capReps(reps) || 1;
@@ -565,23 +564,25 @@ function commitSet(e, i, kg, reps) {
   e = list.find((x) => x.id === e.id);
   S.combo = good || pr ? (S.combo || 0) + 1 : 0;
   /* each good set in a row lifts the coin one step of a scale, up to an octave */
-  sfx(pr ? 'pr' : 'set', pr ? 0 : [0, 2, 4, 5, 7, 9, 11, 12][Math.min(7, Math.max(0, (S.combo || 1) - 1))]); if (pr) haptic('pr'); popGain(XP.set + (pr ? XP.pr : 0), pr);
+  sfx(pr ? 'pr' : 'set', pr ? 0 : [0, 2, 4, 5, 7, 9, 11, 12][Math.min(7, Math.max(0, (S.combo || 1) - 1))]); if (pr) haptic('pr');
+  const won = XP.set + (pr ? XP.pr : 0); S.ptsSeen = ptsNow() - won;
   S.justDone = { ex: e.id, i, t: Date.now() };
   delete S.drafts[e.id]; refreshEx(e); renderTabs(); renderHistory(); renderPre(); markLive();
   /* a new level is told once the points of the set have had their moment */
   renderMe(); setTimeout(() => bump(lv0), reduced ? 0 : pr ? 2300 : 1600);
   S.why = false;
   if (!left(e)) askFb(e, s);
-  if (!list.some(left)) { stopRest(); return; }
+  if (!list.some(left)) { stopRest(); mapRest(e.id, -1, 480, pr); popGain(won, pr, 480); return; }
   let nxt = e, label;
   if (left(e)) {
     const ni = firstUndone(s, e), T = targetOf(e, ni, s), inv = LIB[e.mv].inv, n = e.sets;
     label = () => say('סט ', 'Set ') + (ni + 1) + say(' מתוך ', ' of ') + n + (T && T.mode === 'down' ? ' · ' + (inv ? say('מוסיפים סיוע ', 'More help: ') : say('מורידים ל-', 'Down to ')) + fmtKg(T.kg) + say(' ק״ג', ' kg') : T && T.mode === 'cal' ? ' · ' + (inv ? say('פחות סיוע ', 'Less help: ') : say('מעלים ל-', 'Up to ')) + fmtKg(T.kg) + say(' ק״ג', ' kg') : '');
   } else { nxt = list.slice(list.indexOf(e) + 1).find(left) || list.find(left); const id = nxt.id; label = () => { const x = findEx(id); return x ? x.nm : ''; }; }
   startRest(e.rest[0], e.rest[1], label, { ex: e.id, i, kg, reps, pr });
+  mapRest(e.id, list.indexOf(nxt), 480, pr); popGain(won, pr, 480);
   /* the exercise is finished: the next one slides in while the rest runs */
   clearTimeout(S.slideT);
-  if (nxt !== e) S.slideT = setTimeout(() => { const L = rest.last; if (rest.on && L && L.ex === e.id && L.i === i && !left(e) && S.tab === wkOf(nxt.id) && S.open === e.id) { openEx(nxt.id, true, 1); renderDock(); } }, 750);
+  if (nxt !== e) S.slideT = setTimeout(() => { const L = rest.last; if (rest.on && L && L.ex === e.id && L.i === i && !left(e) && S.tab === wkOf(nxt.id) && S.open === e.id) { openEx(nxt.id, true, 1); } }, 750);
 }
 function clearRow(e, i) { const s = live(wkOf(e.id)); if (!s) return; const arr = s.sets[e.id] || (s.sets[e.id] = []); arr[i] = { kg: null, reps: null, done: false, t: Date.now() }; touch(s); }
 function afterEdit(e) { refreshEx(e); renderMe(); renderTabs(); renderHistory(); renderDock(); markLive(); }
@@ -590,7 +591,7 @@ const REST_TOP = 180;
 function startRest(min, max, label, last) {
   clearInterval(rest.iv); max = Math.min(max, REST_TOP); min = Math.min(min, max);
   Object.assign(rest, { on: true, start: Date.now(), min, max, scale: max, minHit: false, ended: 0, label, last });
-  S.edit = null; renderDock(); rest.iv = setInterval(tickRest, 100);
+  S.edit = null; rest.fresh = true; renderDock(); tickRest(); rest.iv = setInterval(tickRest, 100);
   /* the rest covers the whole screen of a phone: the drawing under it is not drawn for nothing while it lasts */
   const dk = $('#dock'); player.under = !!dk && dk.offsetTop <= 0 && dk.offsetHeight >= innerHeight - 1;
 }
@@ -599,11 +600,8 @@ function tickRest() {
   const el = (Date.now() - rest.start) / 1000, left = Math.max(0, rest.max - el), d = $('#dock'), tm = $('#rtTime');
   if (!tm) return;
   const mm = mmss(Math.ceil(left)); if (tm.textContent !== mm) tm.textContent = mm;
-  const face = Math.max(rest.scale || rest.max, 1), fr = Math.max(0, Math.min(1, left / face)), a = fr * 2 * Math.PI, hd = $('#rtHead');
+  const face = Math.max(rest.scale || rest.max, 1), fr = Math.max(0, Math.min(1, left / face));
   $('#rtFill').style.strokeDashoffset = String(((1 - fr) * 100).toFixed(2));
-  if (hd) { hd.setAttribute('cx', (100 + 82 * Math.cos(a)).toFixed(1)); hd.setAttribute('cy', (100 + 82 * Math.sin(a)).toFixed(1)); }
-  const lit = Math.ceil(fr * 60), tk = $('#rtTicks');
-  if (tk && lit !== rest.lit) { rest.lit = lit; [...tk.children].forEach((x, k) => x.classList.toggle('on', k < lit)); }
   /* the last half minute is the time to get ready (yellow), and at nothing left the clock says go (green). Time that is added takes both back */
   const soon = left > 0 && left <= Math.min(30, face / 2);
   if (soon && !rest.minHit) { rest.minHit = true; beep(1); } else if (!soon && left > 0) rest.minHit = false;
@@ -618,50 +616,37 @@ function stopRest() {
   clearTimeout(S.slideT); clearInterval(rest.iv); rest.on = false; rest.last = null; if (S.fbFor && anyLeft(live(S.tab))) dropFb();
   /* the rest after the last set of an exercise is over: the next exercise opens, under its own purple screen */
   const done = L && findEx(L.ex), s = live(S.tab), nxt = done && s && firstUndone(s, done) < 0 ? nextAfter(done.id) : null;
-  if (nxt && S.view === 'workout') { if (S.open !== nxt.id) openEx(nxt.id, true, 1); exIntro(nxt); }
+  if (nxt && S.view === 'workout') { if (S.open !== nxt.id) openEx(nxt.id, true, 1); if (exIntro(nxt)) mapHide(650); }
   renderDock(); refreshOpenSets();
   /* a note that came during the rest moves off the name of the exercise, to the top of its drawing */
   const tt = $('#toast'); if (tt && !tt.hidden) tt.style.top = laneTop();
   for (const f of $$('.pts')) f.remove();
 }
-/* ---- a new exercise takes the screen: the exercise itself, drawn in large and moving on a soft backdrop, and under it its place
-   in the workout, its name, the muscles and what it asks. It stays until "start" ---- */
+/* ---- a new exercise takes the screen: its name, the demo in large in the gym, how fast it plays, and "start". A tap on the demo stops
+   it and starts it again. It stays until "start" ---- */
 const XI = { t: 0, g: 0 };
-/* behind the screen of a new exercise: pieces of the kiosk on the character rise slowly up the purple, each in its own lane,
-   size and pace, swaying as they go, under soft turning rays. Drawn once for a look. [x %, size px, seconds, where it starts 0..1, tilt] */
-const XO_AT = [[2, 86, 19, 0.05, -10], [24, 64, 23, 0.62, 8], [46, 78, 21, 0.3, -6], [70, 92, 18, 0.82, 12], [86, 66, 24, 0.45, -12],
-  [12, 70, 22, 0.9, 10], [34, 94, 17, 0.18, -8], [58, 62, 25, 0.72, 6], [80, 80, 20, 0.12, -10], [-4, 74, 21, 0.5, 9], [52, 88, 19, 0.98, -7], [26, 60, 24, 0.36, 11]];
-function xoBg() {
-  const lvl = meNow().L.lvl, key = JSON.stringify(S.cfg.me.look || {}) + '|' + lvl;
-  if (XI.bgKey === key && XI.bg) return XI.bg;
-  const step = Math.max(1, Math.floor(SHOP.length / XO_AT.length)), its = SHOP.filter((x, k) => k % step === 0).slice(0, XO_AT.length);
-  XI.bg = '<div class="xo-bg" aria-hidden="true"><i class="xo-rays"></i>' + its.map((it, k) => { const [x, z, t, at, r] = XO_AT[k];
-    return '<span style="left:' + x + '%;--z:' + z + 'px;--t:' + t + 's;--d:-' + (t * at).toFixed(1) + 's;--y:' + Math.round(8 + at * 80) + '%;--r:' + r + 'deg;--rc:' + rareOf(it).c + '">' + cropFig(it, lvl) + '</span>'; }).join('') + '</div>';
-  XI.bgKey = key; return XI.bg;
-}
 function exIntro(e, first) {
-  const box = $('#exIntro'); if (!box || !e || window.__intro === false) return;
+  const box = $('#exIntro'); if (!box || !e || window.__intro === false) return false;
   /* the sample workout of the tour has no opening screens: Eilon is the one who speaks there */
-  if (typeof TR !== 'undefined' && TR.on && TR.steps.some((x) => x.leave)) return;
-  const list = exList(S.tab), i = list.findIndex((x) => x.id === e.id); if (i < 0) return;
-  const fact = (b, t) => '<li><b>' + b + '</b><span>' + t + '</span></li>';
+  if (typeof TR !== 'undefined' && TR.on && TR.steps.some((x) => x.leave)) return false;
   const s0 = live(S.tab), back = !!first && !(s0 && hasDone(s0));
-  const rm = restMins(e);
-  box.className = 'xi xo xs';
-  box.innerHTML = xoBg() + '<div class="xo-in" role="dialog" aria-modal="true" aria-labelledby="xiT">' +
-    (back ? '<button class="xi-back" id="xiBack" type="button" aria-label="' + say('חזרה', 'Back') + '">' + ICON.back + '</button>' : '') +
-    '<div class="xo-body"><div class="xo-info"><p class="xo-k">' + say('תרגיל ', 'Exercise ') + (i + 1) + say(' מתוך ', ' of ') + list.length + '</p><h2 class="xo-t" id="xiT">' + e.nm + '</h2>' + musChips(e.mv) +
-    '<ul class="xo-rx">' + fact(e.sets, e.sets === 1 ? say('סט', 'set') : say('סטים', 'sets')) + fact(Ltr(e.reps), repWord(e.mv)) + fact(Ltr(rm.v), rm.one ? say('דקה מנוחה', 'min rest') : say('דקות מנוחה', 'min rest')) + '</ul></div>' +
-    '<button class="btn primary big xo-go" id="xiGo" type="button">' + say('התחל', 'Start') + '</button></div></div>';
-  box.classList.remove('out'); box.hidden = false; box.classList.add('on');
+  clearTimeout(XI.g); box.className = 'xi xn';
+  box.innerHTML = '<div class="xn-in" role="dialog" aria-modal="true" aria-labelledby="xiT"><div class="xn-top">' +
+    (back ? '<button class="rd-btn xi-back" id="xiBack" type="button" aria-label="' + say('חזרה', 'Back') + '">' + ICON.back + '</button>' : '<span></span>') + ptsPill() + '<span></span></div>' +
+    '<h2 class="xo-t" id="xiT">' + e.nm + '</h2>' + stageHTML() +
+    '<div class="spd" role="group" aria-label="' + say('מהירות ההדמיה', 'Speed of the demo') + '">' + [0.5, 1, 2].map((v) => '<button type="button" data-sp="' + v + '" aria-pressed="' + (v === 1) + '">' + Ltr(v + '×') + '</button>').join('') + '</div>' +
+    '<button class="btn primary big xo-go" id="xiGo" type="button">' + say('התחל', 'Start') + '</button></div>';
+  box.hidden = false; void box.offsetWidth; box.classList.add('on');
+  startPlayer($('.stage', box), e.a, box, 'none');
   haptic('step'); sfx('next');
   clearTimeout(XI.t); XI.t = setTimeout(() => { const b = $('#xiGo'); if (b) b.focus({ preventScroll: true }); }, 80);
+  return true;
 }
 function exIntroOff() {
   const box = $('#exIntro'); clearTimeout(XI.t); if (!box || box.hidden) return;
   box.classList.add('out'); box.classList.remove('on'); clearTimeout(XI.g);
-  const st = $('#exList .stage'), cur = shown(); if (st && cur) startPlayer(st, cur.a, $('#exList'));
-  XI.g = setTimeout(() => { if (box.classList.contains('out')) { box.hidden = true; box.innerHTML = ''; box.classList.remove('out'); } }, reduced ? 0 : 300);
+  const st = $('#exList .stage'), cur = shown(); if (st && cur) { player.speed = 1; startPlayer(st, cur.a, $('#exList'), 'none'); }
+  XI.g = setTimeout(() => { if (box.classList.contains('out')) { box.hidden = true; box.innerHTML = ''; box.classList.remove('out'); } }, reduced ? 0 : 260);
 }
 function nudgeRest(d) {
   if (!rest.on) return;
@@ -674,6 +659,7 @@ function nudgeRest(d) {
 }
 function undoLast() {
   const L = rest.last, e = L && findEx(L.ex); if (!e) return;
+  S.ptsSeen = null; for (const f of $$('.pts,.fst')) f.remove();
   clearTimeout(S.slideT); clearRow(e, L.i); clearInterval(rest.iv); rest.on = false; rest.last = null;
   if (S.fbFor === e.id) S.fbFor = null;
   if (S.tab === wkOf(e.id) && S.open !== e.id) openEx(e.id, false);
@@ -714,11 +700,11 @@ function betterPct(s) {
   return n ? Math.round((sum / n) * 1000) / 10 : null;
 }
 /* a number that runs up to its value */
-function runUp(el, to, pre, suf, ms) {
+function runUp(el, to, pre, suf, ms, wait) {
   if (!el) return;
   const fmt = (v) => (pre || '') + (to % 1 ? v.toFixed(1) : nf(Math.round(v))) + (suf || '');
   if (reduced) { el.textContent = fmt(to); return; }
-  const t0 = performance.now(), step = (now) => { const k = Math.min(1, (now - t0) / (ms || 800)); el.textContent = fmt(to * (1 - Math.pow(1 - k, 3))); if (k < 1 && el.isConnected) requestAnimationFrame(step); };
+  const t0 = performance.now() + (wait || 0), step = (now) => { const k = el.closest('.now') ? 1 : Math.max(0, Math.min(1, (now - t0) / (ms || 800))); el.textContent = fmt(to * (1 - Math.pow(1 - k, 3))); if (k < 1 && el.isConnected) requestAnimationFrame(step); };
   el.textContent = fmt(0); requestAnimationFrame(step);
 }
 /* a screen that covers everything (a new rank, a box that is opened) lives inside the app, and the Escape key answers it
@@ -740,53 +726,48 @@ function rankReveal(rank) {
 }
 function showSummary(s, R) {
   const y = R.y, up = R.to.lvl > R.from.lvl, opened = up ? rewardsBetween(R.from.lvl, R.to.lvl) : [], bk = boxOf(s), mins = durMins(s), pct = betterPct(s), better = pct != null && pct >= 1;
-  const prs = exList(s.w, s).filter((e) => rowsOf(s, e.id).some((r) => isDone(r) && r.pr)).map((e) => e.nm);
-  const chip = (cls, ic, t) => '<li class="' + cls + '">' + ic + '<b>' + t + '</b></li>';
+  const prs = exList(s.w, s).filter((e) => rowsOf(s, e.id).some((r) => isDone(r) && r.pr)).map((e) => e.nm), who = S.cfg.me.name, from = up ? R.from.lvl : R.to.lvl;
+  const chip = (cls, ic, t) => '<li class="' + cls + '">' + ic + '<b>' + t + '</b></li>', cup = pic('cup', 'fn-cup'), gift = boxSVG(1);
   /* one line for the bests and one for what opened, however many: the button under them stays on the screen */
-  const chips = (prs.length > 1 ? [chip('gold', glyph('star'), prs.length + say(' שיאים חדשים', ' new bests'))] : prs.map((n) => chip('gold', glyph('star'), say('שיא חדש ב', 'New best · ') + n)))
-    .concat(opened.length > 1 ? [chip('', glyph('gift'), say('נפתחו ' + opened.length + ' פרסים', opened.length + ' prizes unlocked'))] : opened.map((r) => chip('', glyph('gift'), say('נפתח ', 'Unlocked ') + nm(r))));
-  const tile = (id, v, t, cls) => '<li' + (cls ? ' class="' + cls + '"' : '') + '><b id="' + id + '" dir="ltr">' + v + '</b><span>' + t + '</span></li>';
+  const chips = (prs.length > 1 ? [chip('gold', cup, prs.length + say(' שיאים חדשים', ' new bests'))] : prs.map((n) => chip('gold', cup, say('שיא חדש ב', 'New best · ') + n)))
+    .concat(opened.length > 1 ? [chip('', gift, say('נפתחו ' + opened.length + ' פרסים', opened.length + ' prizes unlocked'))] : opened.map((r) => chip('', gift, say('נפתח ', 'Unlocked ') + nm(r))));
+  const tile = (id, v, t) => '<li><b id="' + id + '" dir="ltr">' + v + '</b><span>' + t + '</span></li>';
   const sh = $('#sheet'); S.sheet = 'sum'; $('#toast').hidden = true;
-  const who = S.cfg.me.name;
-  sh.innerHTML = '<div class="sheet-in sum fin w' + s.w + '" role="dialog" aria-modal="true" aria-label="' + say('סיכום אימון', 'Workout summary') + '"><canvas class="confetti" id="confetti" aria-hidden="true"></canvas><span class="fin-rays" aria-hidden="true"></span>' +
-    '<p class="sum-k">' + wkName(s.w) + say(' הושלם', ' complete') + (s.dl ? say(' · שבוע קל', ' · easy week') : '') + '</p>' +
-    '<h2 class="fin-h">' + say('כל הכבוד', 'Well done') + (who ? ' <bdi>' + esc(who) + '</bdi>' : '') + '</h2>' +
-    '<div class="sum-av" id="sumAv">' + avatar(up ? R.from.lvl : R.to.lvl, {}) + '</div>' +
-    '<p class="fin-xp"><b id="stXp" dir="ltr">+' + nf(y.xp) + '</b><span>' + say('נקודות', 'points') + '</span></p>' +
-    '<p class="sum-up" id="sumUp"' + (up ? '' : ' hidden') + '>' + glyph('star') + '<span>' + say('עלית לרמה ', 'You reached level ') + R.to.lvl + '</span></p>' +
-    '<div class="sum-lv"><b class="lv-badge" id="sumLv">' + say('רמה ', 'Level ') + (up ? R.from.lvl : R.to.lvl) + '</b><span class="xpbar"><i id="sumBar" style="width:' + pctOf(R.from) + '%"></i></span><b class="sum-nx" id="sumNx">' + ((up ? R.from.lvl : R.to.lvl) + 1) + '</b></div>' +
-    '<p class="sum-to" id="sumTo">' + say('עוד ' + cnt(setsToNext(R.to), 'סטים', 'סט אחד', 'sets', 'set') + ' לרמה ', cnt(setsToNext(R.to), 'סטים', 'סט אחד', 'sets', 'set') + ' to level ') + (R.to.lvl + 1) + '</p>' +
-    '<ul class="sum-st">' + tile('stSets', y.sets, y.sets === 1 ? say('סט', 'set') : say('סטים', 'sets')) + tile('stMin', mins, mins === 1 ? say('דקה', 'minute') : say('דקות', 'minutes')) +
-      (better ? tile('stPct', '+' + pct + '%', say('מהפעם הקודמת', 'on last time'), 'up') : y.prs ? tile('stPrs', y.prs, y.prs === 1 ? say('שיא', 'best') : say('שיאים', 'bests'), 'xp') : '') + '</ul>' +
-    (chips.length ? '<ul class="sum-new">' + chips.join('') + '</ul>' : '') +
-    '<div id="sumBox">' + sumBoxHTML(bk) + '</div>' +
-    '<button class="btn primary big" id="sheetClose" type="button">' + say('המשך', 'Continue') + '</button></div>';
-  sh.hidden = false; $('.sheet-in', sh).scrollTop = 0; $('#sheetClose').focus({ preventScroll: true });
-  const av = () => $('#sumAv .av'), bar = () => $('#sumBar'), later = (ms, fn) => setTimeout(() => { if (S.sheet === 'sum' && $('#sumBar')) fn(); }, reduced ? 0 : ms);
-  runUp($('#stSets'), y.sets, '', '', 700); runUp($('#stMin'), mins, '', '', 800);
-  runUp($('#stXp'), y.xp, '+', '', 1200); if (better) runUp($('#stPct'), pct, '+', '%', 1000); else if (y.prs) runUp($('#stPrs'), y.prs, '', '', 700);
-  /* a new rank is shown on the whole screen, with its medal, before anything else of the summary */
-  if (up && window.__rank !== false && rankOf(R.to.lvl).i > rankOf(R.from.lvl).i) rankReveal(rankOf(R.to.lvl));
-  if (av()) av().classList.add('cheer');
-  if (!up) {
-    confetti($('#confetti'), 40); feel('done');
-    later(350, () => { bar().style.width = pctOf(R.to) + '%'; });
-    return;
-  }
-  /* a level is passed: the bar runs to its end, the screen says it, the character becomes the one of the new level, and the bar starts again */
-  sfx('done');
-  later(350, () => { bar().style.width = '100%'; });
-  later(1250, () => {
-    const box = $('#sumAv'); box.innerHTML = avatar(R.to.lvl, { flex: true }); box.classList.add('pump');
-    $('#sumLv').textContent = say('רמה ', 'Level ') + R.to.lvl; $('#sumLv').classList.add('pop'); $('#sumNx').textContent = R.to.lvl + 1; $('#sumUp').classList.add('show');
-    bar().style.transition = 'none'; bar().style.width = '0%'; void bar().offsetWidth; bar().style.transition = ''; bar().style.width = pctOf(R.to) + '%';
-    confetti($('#confetti'), 80); chime(); haptic('heavy');
+  sh.innerHTML = '<div class="sheet-in fn' + (up ? ' lv-up' : '') + '" role="dialog" aria-modal="true" aria-label="' + say('סיכום אימון', 'Workout summary') + '"><canvas class="confetti" id="confetti" aria-hidden="true"></canvas>' +
+    '<div class="fn-sc" aria-hidden="true"><i class="fn-glow"></i>' + pic('podium', 'fn-pod') + '<div class="fn-av" id="sumAv">' + avatar(from, {}) + '</div></div>' +
+    '<div class="fn-t"><h2 class="fn-h">' + say('כל הכבוד', 'Well done') + (who ? ' <bdi>' + esc(who) + '</bdi>' : '') + '</h2><p class="fn-k">' + wkName(s.w) + say(' הושלם', ' complete') + (s.dl ? say(' · שבוע קל', ' · easy week') : '') + '</p></div>' +
+    '<p class="fn-xp" aria-label="' + nf(y.xp) + say(' נקודות', ' points') + '">' + pic('star', 'fn-star') + '<b id="stXp" dir="ltr">+' + nf(y.xp) + '</b></p>' +
+    '<div class="fn-lv"><b class="lv-badge" id="sumLv">' + say('רמה ', 'Level ') + from + '</b><span class="xpbar"><i id="sumBar" style="width:' + pctOf(R.from) + '%"></i></span><b class="fn-nx" id="sumNx">' + (from + 1) + '</b></div>' +
+    (chips.length ? '<ul class="fn-new">' + chips.join('') + '</ul>' : '') + '<div id="sumBox">' + sumBoxHTML(bk) + '</div>' +
+    '<ul class="fn-st">' + tile('stSets', y.sets, y.sets === 1 ? say('סט', 'set') : say('סטים', 'sets')) + tile('stMin', mins, mins === 1 ? say('דקה', 'minute') : say('דקות', 'minutes')) +
+      (better ? tile('stPct', '+' + pct + '%', say('מהפעם הקודמת', 'on last time')) : y.prs ? tile('stPrs', y.prs, y.prs === 1 ? say('שיא', 'best') : say('שיאים', 'bests')) : '') + '</ul>' +
+    '<button class="btn primary big" id="sheetClose" type="button">' + say('המשך', 'Continue') + '</button>' +
+    (up ? '<div class="fn-up" id="sumUp" aria-live="polite"><i class="fn-ray" aria-hidden="true"></i><div class="fn-up-in"><p>' + say('עלית לרמה', 'You reached level') + '</p><div class="fn-bdg">' + pic('badge', '') + '<b>' + R.to.lvl + '</b></div></div></div>' : '') + '</div>';
+  sh.hidden = false; const box = $('.sheet-in', sh); box.scrollTop = 0; $('#sheetClose').focus({ preventScroll: true });
+  const av = () => $('#sumAv .av'), bar = $('#sumBar'), ranked = up && window.__rank !== false && rankOf(R.to.lvl).i > rankOf(R.from.lvl).i;
+  /* what happens, and when. A tap anywhere brings the rest of it at once; the button is there from the first moment */
+  const steps = [[reduced ? 0 : 560, () => { sfx('done'); haptic('heavy'); if (av()) av().classList.add('cheer', 'grin'); confetti($('#confetti'), up ? 70 : 50); }],
+    [1700, () => { bar.style.width = (up ? 100 : pctOf(R.to)) + '%'; sfx('coin', 4); }]];
+  if (up) steps.push([2500, () => {
+    $('#sumAv').innerHTML = avatar(R.to.lvl, { flex: true }); $('#sumLv').textContent = say('רמה ', 'Level ') + R.to.lvl; $('#sumNx').textContent = R.to.lvl + 1;
+    bar.style.transition = 'none'; bar.style.width = '0%'; void bar.offsetWidth; bar.style.transition = '';
+    if (ranked) rankReveal(rankOf(R.to.lvl)); else { $('#sumUp').classList.add('on'); sfx('glory'); haptic('pr'); }
+  }], [4700, () => { $('#sumUp').classList.remove('on'); $('#sumUp').classList.add('was'); $('#sumLv').classList.add('pop'); bar.style.width = pctOf(R.to) + '%'; confetti($('#confetti'), 60); }]);
+  let k = 0, T = 0; const t0 = performance.now();
+  const next = () => { if (k >= steps.length) return; T = setTimeout(() => { if (S.sheet !== 'sum' || !bar.isConnected) return; steps[k++][1](); next(); }, reduced ? 0 : Math.max(0, steps[k][0] - (performance.now() - t0))); };
+  runUp($('#stXp'), y.xp, '+', '', 1000, 800); runUp($('#stSets'), y.sets, '', '', 700, up ? 4700 : 1900); runUp($('#stMin'), mins, '', '', 800, up ? 4700 : 1900);
+  if (better) runUp($('#stPct'), pct, '+', '%', 900, up ? 4700 : 1900); else if (y.prs) runUp($('#stPrs'), y.prs, '', '', 700, up ? 4700 : 1900);
+  next();
+  box.addEventListener('click', (ev) => {
+    if (ev.target.closest('button') || k >= steps.length) return;
+    clearTimeout(T); box.classList.add('now'); while (k < steps.length) { const i = k++; if (i !== 2 || ranked) steps[i][1](); else { $('#sumUp').classList.add('on'); steps[i][1](); } }
   });
 }
 function finishWorkout() {
   const s = live(S.tab); if (!s || !hasDone(s)) return;
   clearInterval(rest.iv); rest.on = false; rest.last = null;
   s.end = Date.now(); s.mt = s.end; touch(s); letSleep();
+  mapHide(700); S.ptsSeen = null;
   S.edit = null; S.drafts = {}; S.resetAsk = false; S.open = null; S.fbFor = null; S.preSkip = null; S.preOpen = false; S.banner = ''; S.bannerKind = ''; S.combo = 0; S.eqAsk = null; S.tab = nextUp().next;
   /* the level this workout started from: everything counted so far, without its own points */
   const y = tally(s), got = meSync(), P = meNow(), was = (S.reopened && S.reopened[s.id]) || 0, R = { y, from: levelOf(P.T.xp - y.xp + was), to: P.L, got };
@@ -796,9 +777,9 @@ function finishWorkout() {
   if (s.m === M.id && mesoDone(M)) showMesoSummary(M.id, s, R);
   else if (s.m === M.id && !s.dl && !M.early && M.asked !== s.id && fatigued()) { M.asked = s.id; saveCfg(); showDeloadOffer(s, R); }
   else {
-    /* the first workout of a week lights the flame of the weeks in a row first, then the summary */
-    const first = !was && Object.values(S.sessions).filter((x) => x.end && x.id !== s.id && weekIdx(x.ts) === weekIdx(s.ts) && tally(x).sets).length === 0;
-    if (first) streakShow(P.X.streak, () => showSummary(s, R)); else showSummary(s, R);
+    /* the first workout of a day lights the flame of the days in a row first, then the summary */
+    const first = !was && !Object.values(S.sessions).some((x) => x.end && x.id !== s.id && dayIdx(x.ts) === dayIdx(s.ts) && tally(x).sets);
+    if (first) streakShow(P.X.days, () => showSummary(s, R)); else showSummary(s, R);
   }
   window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
 }
@@ -853,7 +834,7 @@ function closeSheet() {
   /* the picker for adding an exercise was opened from the plan: closing it goes back there */
   if (kind === 'swap' && S.pick && S.pick.mode === 'add') { S.pick = null; S.sheet = 'meso'; renderMeso(); return; }
   sheetGhost(sh);
-  sh.hidden = true; sh.innerHTML = ''; S.sheet = null; S.edSid = null; S.edDel = false; S.msAsk = null; S.msAdv = false; S.pick = null; S.blEdit = null; S.msPage = null; S.setPg = null; S.del = null;
+  sh.hidden = true; sh.innerHTML = ''; S.sheet = null; S.edSid = null; S.edDel = false; S.msAsk = null; S.msAdv = false; S.pick = null; S.blEdit = null; S.msPage = null; S.msFrom = null; S.setPg = null; S.del = null;
   if (kind && kind !== 'sum' && kind !== 'list' && kind !== 'lv') renderAll();
 }
 function editorInput(rowEl) {
@@ -925,6 +906,9 @@ function holdFocus(box) {
 function wireApp() {
   $('#exIntro').addEventListener('click', (ev) => {
     if (ev.target.closest('#xiGo')) { exIntroOff(); return; }
+    if (ev.target.closest('.stage-wrap')) { setPlaying(!player.playing); return; }
+    const sp = ev.target.closest('[data-sp]');
+    if (sp) { player.speed = +sp.dataset.sp; for (const b of $$('#exIntro [data-sp]')) b.setAttribute('aria-pressed', String(b === sp)); if (!player.playing) setPlaying(true); return; }
     /* back from the first exercise: to today's workout, or to the question of time where that step is left out */
     if (ev.target.closest('#xiBack')) { exIntroOff(); preBack(window.__eq === false ? 'time' : 'eq'); }
   });
@@ -950,6 +934,7 @@ function wireApp() {
     if (nav) { stepEx(nav.id === 'exNext' ? 1 : -1); return; }
     if (ev.target.closest('.how')) { openMore(e.id); return; }
     if (ev.target.closest('.swp')) { if (rowsOf(live(S.tab), e.id).some(isDone)) { haptic('warn'); toast('<b>' + say('התרגיל כבר התחיל', 'This exercise is under way') + '</b>'); } else openSwap(e.id); return; }
+    if (ev.target.closest('.stage-wrap')) { setPlaying(!player.playing); return; }
     const p = ev.target.closest('.setp');
     if (p) {
       /* a done set opens for editing; the others only bring the bar back to the next set */
@@ -1008,7 +993,7 @@ function wireApp() {
        "Set done", on "Set done" after Continue or Next exercise, on the questions after the last set. It is not meant for them */
     const quick = (t0, ms) => ev.detail !== 0 && Date.now() - (t0 || 0) < (ms || 250);
     /* the rest takes a third of a second to cover the screen: until it has, a tap was aimed at what stood there before */
-    if ((rest.on && id && /^rt/.test(id) && quick(rest.start, 340)) || (id === 'dkHit' && quick(S.hitAt)) || ((id === 'dkFinish' || t.closest('[data-fb]')) && quick(S.justDone && S.justDone.t))) return;
+    if ((rest.on && id && /^rt/.test(id) && quick(rest.start, mapOk() ? 560 : 340)) || (id === 'dkHit' && quick(S.hitAt)) || ((id === 'dkFinish' || t.closest('[data-fb]')) && quick(S.justDone && S.justDone.t))) return;
     const st = t.closest('.step,.rstep'); if (st) { if (ev.detail === 0) (st.classList.contains('rstep') ? stepReps : stepKg)(+st.dataset.d); return; }
     const fbBtn = t.closest('[data-fb]'); if (fbBtn) { onFb(fbBtn.closest('.fbk').dataset.ex, fbBtn.dataset.fb, +fbBtn.dataset.v); return; }
     const pa = t.closest('[data-painask]'); if (pa) { S.fbPain = pa.dataset.painask; renderDock(); return; }
@@ -1116,7 +1101,7 @@ function wireApp() {
   /* the phone's back button, when gymi runs inside its native shell: close what is open, else go back to today */
   window.gymiBack = () => {
     if (TR.on) { tourEnd(); return true; }
-    if (!sheet.hidden) { if (S.sheet === 'meso' && S.msPage) { S.msPage = null; S.blEdit = null; renderMeso(); } else closeSheet(); return true; }
+    if (!sheet.hidden) { if (meBack()) return true; if (S.sheet === 'meso' && S.msPage) { S.msPage = null; S.blEdit = null; renderMeso(); } else closeSheet(); return true; }
     if ($('#chat').classList.contains('open') && !matchMedia('(min-width:1000px)').matches) { closeChat(); return true; }
     if (OB.on) { if (OB.step > 0) { obStep(-1); return true; } if (S.cfg.me.ob) { closeOb(); return true; } return false; }
     if (S.view !== 'home') { renderHome(); setView('home'); return true; }

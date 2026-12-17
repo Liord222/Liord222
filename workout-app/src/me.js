@@ -2,7 +2,6 @@
 const GLYPH = {
   flag: '<path d="M6 21V4M6 5h11l-2.5 4 2.5 4H6"/>',
   cal: '<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M8.6 14.6l2.2 2.2 4.6-4.6"/>',
-  bolt: '<path d="M13 3L5.5 13.5H11L10 21l8-11h-5.5z"/>',
   loop: '<path d="M4.5 11a7.6 7.6 0 0 1 13.4-4.4L19.5 8.5M19.5 4v4.5H15M19.5 13a7.6 7.6 0 0 1-13.4 4.4L4.5 15.5M4.5 20v-4.5H9"/>',
   cup: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 3.6M16 6h3a3 3 0 0 1-3 3.6M12 13v4M8.5 20h7"/>',
   star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>',
@@ -35,7 +34,7 @@ function playerHTML(P) {
   const me = S.cfg.me;
   return '<button class="player" id="playerBtn" type="button" aria-label="' + say('הפרופיל שלי: רמה ', 'My profile: level ') + P.L.lvl + ', ' + nm(P.rank) + '"><span class="p-ava r' + P.rank.i + '">' + avatar(P.L.lvl, { bust: true }) + '</span>' +
     '<span class="p-txt">' + (me.name ? '<b>' + say('היי ', 'Hi, ') + '<bdi>' + esc(me.name) + '</bdi></b>' : '') + '<span class="p-rank"><span class="lv-badge">' + say('רמה ', 'Level ') + P.L.lvl + '</span>' + nm(P.rank) + '<span class="p-pts">' + nf(P.L.into) + say(' מתוך ', ' of ') + nf(P.L.need) + '</span></span>' + xpBar(pctOf(P.L)) + '</span>' +
-    (P.X.days ? '<span class="p-streak" title="' + say('ימים ברצף', 'Days in a row') + '">' + flameSVG() + '<b>' + P.X.days + '</b></span>' : '') + '</button>';
+    (P.X.days ? '<span class="p-streak" title="' + say('רצף יומי', 'Day streak') + '">' + flameSVG() + '<b>' + P.X.days + '</b></span>' : '') + '</button>';
 }
 /* a coin of the kiosk */
 const COIN = '<svg class="coin" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="#F2B02E" stroke="#C98A12" stroke-width="1.6"/><path d="M10 5.5l1.35 2.75 3.05.45-2.2 2.15.5 3-2.7-1.45-2.7 1.45.5-3-2.2-2.15 3.05-.45z" fill="#C98A12"/></svg>';
@@ -45,6 +44,7 @@ const CROP = { head: '56 2 88 88', eyes: '60 14 80 80', ears: '54 4 92 92', neck
 const cropOf = (it) => (it.slot === 'head' && HAT_TOP[it.m] ? (HAT_TOP[it.m] === 2 ? '46 -10 108 108' : '52 -6 96 96') : CROP[it.slot]);
 const cropFig = (it, lvl) => avatarSVG(Object.assign({}, S.cfg.me.look, { wear: [it.id], gear: false }), lvl, { crop: cropOf(it), base: EXP_BASE[expNow()] || 0 });
 /* the profile: the character on its stage with where it stands in the game, then the kiosk and the weigh-ins */
+const GEAR_BIG = '<svg class="gr" viewBox="-32 -32 64 64" aria-hidden="true">' + [0, 45, 90, 135, 180, 225, 270, 315].map((a) => '<rect x="-7" y="-27" width="14" height="15" rx="4" transform="rotate(' + a + ')" fill="#B7A0FF" stroke="#1B1035" stroke-width="3.200"/>').join('') + '<circle r="19" fill="#B7A0FF" stroke="#1B1035" stroke-width="3.200"/><circle r="15.500" fill="#8B63F7"/><path d="M-11-6Q-8-13 0-13.500" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/><circle r="7" fill="#FFC21F" stroke="#1B1035" stroke-width="3"/></svg>';
 function renderProfile(P) {
   P = P || meNow();
   const me = S.cfg.me, L = P.L, bal = coinsLeft(P.T.xp, me.shop, P.T.ch);
@@ -52,12 +52,12 @@ function renderProfile(P) {
   /* the kiosk in short: the boxes that wait, and the last three things that came out of a box */
   const owned = ownedOf(me.shop), wait = me.shop.inv.reduce((a, b) => a + b, 0), peek = me.shop.own.slice(-3).reverse().map(shopItem).filter(Boolean);
   $('#profile').innerHTML = '<section class="pf-top"><div class="pf-bar">' + (me.made ? '<button class="pf-ic pf-edit" id="lookBtn" type="button" aria-label="' + say('עריכת הדמות', 'Edit the character') + '">' + artIc('pen') + '</button>' : '<span></span>') +
-    '<button class="pf-ic" id="setBtn" type="button" aria-label="' + say('הגדרות', 'Settings') + '">' + artIc('gear') + '</button></div>' +
+    '<button class="pf-ic" id="setBtn" type="button" aria-label="' + say('הגדרות', 'Settings') + '">' + GEAR_BIG + '</button></div>' +
     '<div class="pf-stage" id="pfStage">' + avatar(L.lvl) + '</div><h1 class="pf-name">' + (me.name ? '<bdi>' + esc(me.name) + '</bdi>' : say('הדמות שלי', 'My character')) + '</h1>' +
     '<p class="pf-rank">' + medalSVG(P.rank.i) + '<span class="lv-badge">' + say('רמה ', 'Level ') + L.lvl + '</span>' + nm(P.rank) + '</p>' +
-    '<div class="xp">' + xpBar(pctOf(L)) + '<p class="xp-l">' + say('עוד ' + nf(L.need - L.into) + ' נקודות לרמה ', nf(L.need - L.into) + ' pts to level ') + (L.lvl + 1) + '</p></div>' +
+    '<div class="xp">' + xpBar(pctOf(L)) + '</div>' +
     (me.made ? '' : '<button class="btn primary" id="lookBtn" type="button">' + glyph('pen') + say('עיצוב הדמות', 'Design the character') + '</button>') +
-    '<ul class="pf-nums">' + stat(nf(P.T.wk), say('אימונים', 'workouts')) + stat(nf(P.X.days || 0), say('ימים ברצף', 'days in a row')) + stat(nf(P.T.prs), say('שיאים', 'PRs')) + '</ul></section>' +
+    '<ul class="pf-nums">' + stat(nf(P.T.wk), say('אימונים', 'workouts')) + stat(nf(P.X.days || 0), say('רצף יומי', 'day streak')) + stat(nf(P.T.prs), say('שיאים', 'PRs')) + '</ul></section>' +
     '<section class="card kiosk" aria-label="' + say('הקיוסק', 'The kiosk') + '"><div class="ks-awn" aria-hidden="true"><i></i></div><div class="ks-card-in"><div class="ks-card-h"><h2 class="ks-title">' + say('הקיוסק', 'The kiosk') + '</h2>' +
     '<span class="coin-tag" role="img" aria-label="' + say(nf(bal) + ' מטבעות', nf(bal) + ' coins') + '">' + COIN + nf(bal) + '</span></div>' +
     '<p class="meta">' + owned + say(' מתוך ', ' of ') + SHOP.length + say(' פריטים', ' things') + '</p><span class="ks-prog" aria-hidden="true"><i style="width:' + Math.max(owned ? 3 : 0, Math.round((owned / SHOP.length) * 100)) + '%"></i></span>' +
@@ -550,7 +550,7 @@ function chime() {
     });
   } catch (e) { /* no audio here */ }
 }
-function levelUp(lvl) { if (S.sheet === 'sum') { chime(); return; } for (const o of $$('.pts')) o.remove(); toast(glyph('star') + '<b>' + say('רמה ', 'Level ') + lvl + '!</b>'); $('#toast').classList.add('lvl'); setTimeout(() => $('#toast').classList.remove('lvl'), 2800); chime(); haptic('heavy'); }
+function levelUp(lvl) { if (S.sheet === 'sum') { chime(); return; } for (const o of $$('.pts')) o.remove(); toast(pic('star') + '<b>' + say('רמה ', 'Level ') + lvl + '</b>'); $('#toast').classList.add('lvl'); setTimeout(() => $('#toast').classList.remove('lvl'), 2800); chime(); haptic('heavy'); }
 /* call after a change that may have earned points, with the level from before it */
 function bump(lv0) { if (lv0 && S.lvl > lv0) levelUp(S.lvl); }
 /* paper confetti over a sheet: a short burst that falls and stops by itself */
@@ -580,20 +580,19 @@ function wireMe() {
   });
   $('#journey').addEventListener('click', (ev) => { const b = ev.target.closest('button[data-lv]'); if (b) openLevel(+b.dataset.lv); });
 }
-/* ---- the weeks in a row, on the whole screen: the first workout of a week lights the flame. The number counts up from last week's,
-   the weeks of the run light one by one, and a tap goes on to the summary ---- */
+/* ---- the days in a row, on the whole screen: the first workout of a day lights the flame. The number goes up from yesterday's, and a
+   tap goes on to the summary, which is already there when the flame closes over it ---- */
 function streakShow(n, then) {
   if (window.__streak === false || !(n > 0)) { if (then) then(); return; }
   const old = $('#stk'); if (old) old.remove();
   const el = document.createElement('div'); el.id = 'stk'; el.className = 'stk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
-  const word = n === 1 ? say('שבוע ברצף', 'week streak') : say('שבועות ברצף', 'week streak'), k = Math.min(6, Math.max(n, 3));
-  el.setAttribute('aria-label', n + ' ' + word);
-  let wk = ''; for (let i = 0; i < k; i++) wk += '<i class="' + (i >= k - n ? 'on' : '') + '" style="--d:' + (900 + i * 110) + 'ms"></i>';
+  const word = say('רצף יומי', 'day streak'); el.setAttribute('aria-label', word + ' ' + n);
   el.innerHTML = '<span class="stk-glow" aria-hidden="true"></span><div class="stk-in"><span class="stk-fig">' + FLAME_SVG + '</span>' +
-    '<p class="stk-n" aria-hidden="true"><b class="stk-was">' + (n - 1) + '</b><b class="stk-now">' + n + '</b></p><p class="stk-w">' + word + '</p>' +
-    '<span class="stk-wk" aria-hidden="true">' + wk + '</span><button class="btn big stk-go" id="stkGo" type="button">' + say('המשך', 'Continue') + '</button></div>';
+    '<p class="stk-n l' + String(n).length + '" aria-hidden="true"><b class="stk-was">' + (n - 1) + '</b><b class="stk-now">' + n + '</b></p><p class="stk-w">' + word + '</p></div>' +
+    '<button class="stk-go" id="stkGo" type="button">' + say('המשך', 'Continue') + '</button>';
   $('#app').appendChild(el); feel('glory', 'heavy');
-  const done = () => { el.classList.add('out'); setTimeout(() => { el.remove(); if (then) then(); }, reduced ? 0 : 220); };
+  let gone = false;
+  const done = () => { if (gone) return; gone = true; el.classList.add('out'); if (then) then(); setTimeout(() => el.remove(), reduced ? 0 : 460); };
   el.addEventListener('click', (ev) => { if (ev.target.closest('#stkGo')) done(); });
   overlayKeys(el, done);
   setTimeout(() => { const b = $('#stkGo'); if (b) b.focus({ preventScroll: true }); }, 60);

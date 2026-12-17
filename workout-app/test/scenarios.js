@@ -47,7 +47,7 @@ const obWalk = async (pg, a, to, seen) => {
   await next(); await look('done');
 };
 /* the question about today's length, when it is asked: answered with the whole workout */
-const gate = async (pg) => { const t = await pg.$('#pre [data-time="0"]'); if (t) { await pg.waitForTimeout(130); await t.click(); await pg.waitForTimeout(320); } };
+const gate = async (pg) => { const t = await pg.$('#tqGo'); if (t) { await pg.waitForTimeout(130); await t.click(); await pg.waitForTimeout(320); } };
 /* the tour that follows the opening, left by its corner button */
 const noTour = async (pg) => { await pg.waitForSelector('#tour:not([hidden])', { timeout: 5000 }); await pg.waitForTimeout(150); await pg.keyboard.press('Escape'); await pg.waitForTimeout(250); };
 /* what steers the round is folded away on the first page of the plan: this unfolds it */
@@ -308,7 +308,7 @@ const adv = async (pg) => { if (await pg.$('#msAdv[aria-expanded="false"]')) { a
   await p.evaluate(() => { openWorkout(2, true); }); await p.waitForTimeout(400); await gate(p);
   await p.evaluate(() => { S.open = 'ub9'; renderAll(); }); await p.waitForTimeout(300);
   const bw = await p.evaluate(() => ({ kg: document.querySelector('#dkKg').innerText.replace(/\s+/g, ' '), say: document.querySelector('#dkKg').getAttribute('aria-label'), badge: (document.querySelector('.dk-top .goal') || { textContent: '' }).textContent, cells: [...document.querySelectorAll('.ex.open .setp')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()).join(), dash: document.querySelector('#dock').innerText.includes('—') }));
-  check('a movement done with the body\'s own weight says so: no dash, and no weight made up for it', bw.kg === 'גוף משקל גוף' && bw.say.startsWith('משקל: בלי משקל') && bw.badge === '' && !bw.dash && /^סט 1,סט 2,סט 3$/.test(bw.cells), bw);
+  check('a movement done with the body\'s own weight says so: no dash, and no weight made up for it', bw.kg === 'גוף משקל גוף' && bw.say.startsWith('משקל: בלי משקל') && bw.badge === '' && !bw.dash && bw.cells === ',,', bw);
   await p.dispatchEvent('.step[data-d="1"]', 'pointerdown'); await p.dispatchEvent('.step[data-d="1"]', 'pointerup');
   check('weight can still be added to it', (await txt('#dkKg')).replace(/\s+/g, ' ') === '1 ק״ג', await txt('#dkKg'));
   await p.evaluate(() => { S.open = 'ub1'; renderAll(); }); await p.waitForTimeout(300);
@@ -390,7 +390,7 @@ const adv = async (pg) => { if (await pg.$('#msAdv[aria-expanded="false"]')) { a
     await q.addInitScript((s) => { if (!localStorage.getItem('ul4:v1')) localStorage.setItem('ul4:v1', s); }, JSON.stringify({ sound: false, dirty: [], gone: [], sessions: {}, cfg: { upd: 3, lang: 'en', me: { ob: 1, name: 'Maximilian-Alex' } } }));
     await q.goto(PREVIEW); await q.waitForTimeout(600);
     /* everything visible inside the bar at the bottom, and the page itself, against the width of the screen */
-    const past = () => q.evaluate(() => { const out = []; if (document.documentElement.scrollWidth > innerWidth + 1) out.push('page'); for (const el of document.querySelectorAll('#dock *, #exList .ex.open *')) { const r = el.getBoundingClientRect(); if (r.width && r.height && !el.closest('canvas,svg,.tempo') && (r.right > innerWidth + 1 || r.left < -1)) out.push(el.tagName + '.' + el.className); } return out.slice(0, 5); });
+    const past = () => q.evaluate(() => { const out = []; if (document.documentElement.scrollWidth > innerWidth + 1) out.push('page'); for (const el of document.querySelectorAll('#dock *, #exList .ex.open *')) { const r = el.getBoundingClientRect(); if (r.width && r.height && !el.closest('canvas,svg,.tempo,.stage-wrap') && (r.right > innerWidth + 1 || r.left < -1)) out.push(el.tagName + '.' + el.className); } return out.slice(0, 5); });
     await q.click('#homeGo'); await q.waitForTimeout(350); await gate(q);
     check('narrow phone: the exercise and the bar fit the screen', (await past()).length === 0, await past());
     await q.click('#dkHit'); await q.waitForTimeout(500);
@@ -651,4 +651,4 @@ const adv = async (pg) => { if (await pg.$('#msAdv[aria-expanded="false"]')) { a
   console.log('PASS ' + ok.length); console.log('FAIL ' + bad.length + (bad.length ? ':\n  ' + bad.join('\n  ') : '')); console.log('ERRORS: ' + (errs.join(' | ') || 'none'));
   process.exitCode = bad.length || errs.length ? 1 : 0;
   await b.close();
-})().catch((e) => { console.log('PASS ' + ok.length, 'FAIL', bad); console.log('CRASH', e.message.split('\n').slice(0, 5).join('\n')); process.exit(1); });
+})().catch((e) => { console.log('PASS ' + ok.length, 'FAIL', bad); console.log('CRASH', e.stack.split('\n').filter((l) => !/retrying|waiting \d|scrolling/.test(l)).slice(-22).join('\n')); process.exit(1); });

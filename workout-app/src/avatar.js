@@ -223,10 +223,14 @@ function avatarSVG(look, lvl, o) {
     (fem ? '<path d="M87.4 53.6l-2.8-2M87 55.6l-3 -.6M112.6 53.6l2.8-2M113 55.6l3-.6" stroke="#1B1F27" stroke-width="1.3" stroke-linecap="round"/>' : '') +
     '<path class="av-smile" d="M92.6 68Q100 74 107.4 68" stroke="' + (fem ? '#A8475C' : '#1B1F27') + '" stroke-width="2.2" stroke-linecap="round" fill="none"/>' +
     '<g class="av-grin"><path d="M91.6 66.6Q100 78 108.4 66.6Z" fill="#1B1F27" stroke="#1B1F27" stroke-width="1.6" stroke-linejoin="round"/><path d="M94.4 67.3h11.2q-1 2.6-5.6 2.6t-5.6-2.6z" fill="#fff"/></g>' +
+    '<g fill="#FF6B5E" opacity=".2"><ellipse cx="82.500" cy="64.500" rx="5" ry="3.400"/><ellipse cx="117.500" cy="64.500" rx="5" ry="3.400"/></g>' +
     topHair + band + crown + hat + specs + earArt +
     (look.stud ? '<circle cx="127.6" cy="58.2" r="1.35" fill="#C9CED8" stroke="#7C8492" stroke-width=".6"/><circle cx="126.8" cy="61.3" r="1.15" fill="#C9CED8" stroke="#7C8492" stroke-width=".6"/>' : '');
 
-  const body = '<g class="av-bod">' + (tank ? P(torso, skin) + P(tankTop, shirt) : P(torso, shirt)) + shirtArt + pecs + belt +
+  /* a little depth: the side away from the light is a touch darker, on the shirt and on the shorts, and so are the legs under the shorts */
+  const dim = (d, o) => '<path d="' + d + '" fill="#160B3A" opacity="' + o + '"/>';
+  const side = dim('M' + X(cw) + ' 120Q' + X(wx) + ' ' + wy + ' ' + X(hx) + ' 156L' + X(hx - 9) + ' 156Q' + X(wx - 11) + ' ' + wy + ' ' + X(cw - 5) + ' 112Z', .15);
+  const body = '<g class="av-bod">' + (tank ? P(torso, skin) + P(tankTop, shirt) : P(torso, shirt)) + shirtArt + pecs + side + belt +
     '<rect x="' + X(-nw) + '" y="74" width="' + (nw * 2).toFixed(1) + '" height="20" rx="5" fill="' + skin + '"/><ellipse cx="100" cy="83.5" rx="' + nw + '" ry="4.2" fill="' + shd + '"/>' +
     (tank ? '' : '<path d="M' + X(-nw - 2.5) + ' 89.5Q100 99.5 ' + X(nw + 2.5) + ' 89.5" stroke="' + (collarC || shirt2) + '" stroke-width="2.6" stroke-linecap="round" fill="none"/>') + clasp + medal + neckArt + head + arm(-1) + arm(1) + '</g>';
   /* a bust is cut round under the hair: with the crown on, the frame takes in its points */
@@ -250,7 +254,9 @@ function avatarSVG(look, lvl, o) {
   };
   const legs = [-1, 1].map((d) => ln(X(d * 11.5), 170, X(d * 12.5), 231, lg, skin)).join('') +
     [-1, 1].map(shoeArt).join('') +
-    P('M' + X(-ww - hip) + ' 149L' + X(ww + hip) + ' 149L' + X(13 + lg / 2 + 2.5) + ' 190L102.5 190L100 177L97.5 190L' + X(-13 - lg / 2 - 2.5) + ' 190Z', '#39415A', ' stroke="#39415A" stroke-width="4" stroke-linejoin="round"');
+    P('M' + X(-ww - hip) + ' 149L' + X(ww + hip) + ' 149L' + X(13 + lg / 2 + 2.5) + ' 190L102.5 190L100 177L97.5 190L' + X(-13 - lg / 2 - 2.5) + ' 190Z', '#39415A', ' stroke="#39415A" stroke-width="4" stroke-linejoin="round"') +
+    dim('M' + X(ww + hip - 6) + ' 150L' + X(ww + hip + 2) + ' 149L' + X(13 + lg / 2 + 4.5) + ' 191L' + X(13 + lg / 2 - 4) + ' 191.500Z', .2) +
+    [-1, 1].map((d) => '<rect x="' + X(d * 12.1 - lg / 2) + '" y="192" width="' + f1(lg) + '" height="5" rx="1.500" fill="#160B3A" opacity=".14"/>').join('');
   if (o.crop) return '<svg class="av still" viewBox="' + o.crop + '" aria-hidden="true"><g class="av-fig">' + backHair + backArt + legs + body + '</g></svg>';
   return '<svg class="av' + (o.flex ? ' flex' : '') + (o.still ? ' still' : '') + '" viewBox="0 -6 200 258" role="img" aria-label="' + say('הדמות שלי, רמה ', 'My character, level ') + lvl + '">' +
     '<circle class="av-aura r' + rankOf(lvl).i + '" cx="100" cy="116" r="90"/>' + glow + '<ellipse class="av-shadow" cx="100" cy="247" rx="48" ry="4.6"/>' +

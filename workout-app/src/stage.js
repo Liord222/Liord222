@@ -29,7 +29,7 @@ function wearLook() {
   C.cloth = css(shorts); C.clothFar = css(to(shorts, bg, 0.42));
   C.av = { hair: k.hair | 0, beard: k.beard | 0, band: gear('band'), tank: gear('tank'), beardC: hairOn ? hc : '#4A3A30', browC: hairOn ? css(to(hexRgb(hc), [0, 0, 0], 0.15)) : '#4A3A30', bandC: k.shirt === 3 ? '#F4F5F7' : '#F2B93B' };
 }
-const player = { key: null, cv: null, g: null, raf: 0, clock: 0, last: 0, playing: !reduced, visible: true, btn: null, lastT: 0.5, io: null, ro: null, vh: SH, bg: '', under: false };
+const player = { key: null, cv: null, g: null, raf: 0, clock: 0, last: 0, playing: !reduced, visible: true, btn: null, lastT: 0.5, io: null, ro: null, vh: SH, bg: '', halo: '', speed: 1, top: false, under: false };
 /* a colour of the page, by the name of its variable */
 const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const ease = (x) => (1 - Math.cos(Math.PI * x)) / 2;
@@ -40,11 +40,14 @@ function fitCanvas(cv) {
   const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.max(120, Math.round(cw * dpr)), h = Math.max(60, Math.round((w * ch) / cw));
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   player.vh = (SW * h) / w;
+  /* the floor of the gym stands where the feet of this figure are */
+  const gy = cv.parentElement && cv.parentElement.querySelector('.gym');
+  if (gy && C.surface) { wearLook(); const f = frameOf(player.key, C, player.vh); gy.style.setProperty('--fl', (((f.y + G * f.z) / player.vh) * 100).toFixed(1) + '%'); }
 }
 function paintStage(t) {
   if (!player.cv) return;
   const g = player.g, k = player.cv.width / SW;
-  wearLook(); g.setTransform(k, 0, 0, k, 0, 0); C.fx = k; C.bg = player.bg || C.surface; C.halo = player.bg === 'none' ? '#E9E1FF' : C.bg; renderAnim(g, player.key, t, C, false, player.vh); C.fx = 0; C.bg = ''; C.halo = C.stage; player.lastT = t;
+  wearLook(); g.setTransform(k, 0, 0, k, 0, 0); C.fx = k; C.bg = player.bg || C.surface; C.halo = player.bg === 'none' ? player.halo : C.bg; renderAnim(g, player.key, t, C, false, player.vh); C.fx = 0; C.bg = ''; C.halo = C.stage; player.lastT = t;
 }
 function frame(now) {
   /* out of sight (another tab of the app, scrolled away, or under the coach's chat on a phone): no more frames are asked for until it is seen again */
@@ -55,15 +58,17 @@ function frame(now) {
   /* under the rest, which covers the whole screen of a phone, nothing is drawn: the movement goes on and is seen again when it ends */
   if (rest.on && player.under) { player.clock += Math.min(80, now - (player.last || now)); player.last = now; return; }
   const dt = Math.min(80, now - (player.last || now)); player.last = now;
-  player.clock += dt;
-  const ex = ANIM[player.key], tp = ex.tempo || [1.1, 0.25, 1.8, 0.35];
+  player.clock += dt * player.speed;
+  /* up fast and sure, a beat at the top (a ring of light marks it), down slower */
+  const ex = ANIM[player.key], tp = ex.tempo || [0.95, 0.22, 1.55, 0.3];
   let x = (player.clock / 1000) % (tp[0] + tp[1] + tp[2] + tp[3]), t;
-  if (x < tp[0]) t = ease(x / tp[0]); else if ((x -= tp[0]) < tp[1]) t = 1; else if ((x -= tp[1]) < tp[2]) t = 1 - ease(x / tp[2]); else t = 0;
+  if (x < tp[0]) { t = EZ.io(x / tp[0]); player.top = false; } else if ((x -= tp[0]) < tp[1]) { t = 1; if (!player.top) { player.top = true; beatRing(); } } else if ((x -= tp[1]) < tp[2]) t = 1 - ease(x / tp[2]); else t = 0;
   paintStage(t);
 }
+function beatRing() { const b = player.btn && player.btn.querySelector('.beat'); if (b && b.animate && !reduced) b.animate([{ opacity: 0.5, transform: 'scale(.55)' }, { opacity: 0, transform: 'scale(1.25)' }], { duration: 620, easing: 'ease-out' }); }
 /* the demo is one button: a tap stops it, another starts it again */
 function setPlaying(on) {
-  player.playing = on; cancelAnimationFrame(player.raf); player.raf = 0;
+  player.playing = on; cancelAnimationFrame(player.raf); player.raf = 0; if (player.btn) player.btn.classList.toggle('off', !on && !reduced);
   if (on) { player.last = 0; player.raf = requestAnimationFrame(frame); } else paintStage(player.lastT);
 }
 function startPlayer(cv, key, body, bg) {
@@ -71,11 +76,11 @@ function startPlayer(cv, key, body, bg) {
   /* the same demo, drawn again because something else on the page changed, goes on from where it was: it never jumps back to its start.
      bg: a backdrop of its own (the screen of a new exercise); otherwise the colour of the card */
   const same = key === player.key;
-  Object.assign(player, { cv, key, g: cv.getContext('2d'), btn: cv.closest('.stage-wrap'), lastT: same ? player.lastT : 0.5, clock: same ? player.clock : 0, visible: true, bg: bg || '' });
+  Object.assign(player, { cv, key, g: cv.getContext('2d'), btn: cv.closest('.stage-wrap'), lastT: same ? player.lastT : 0.5, clock: same ? player.clock : 0, visible: true, bg: bg || '', halo: cssVar('--gy-halo') || '#fff' });
   fitCanvas(cv); paintStage(player.lastT);
   if (window.ResizeObserver) { player.ro = new ResizeObserver(() => { if (!player.cv) return; fitCanvas(player.cv); paintStage(player.lastT); }); player.ro.observe(cv); }
   if (window.IntersectionObserver) { player.io = new IntersectionObserver((en) => { player.visible = en[0].isIntersecting; if (player.visible && player.playing && player.cv && !player.raf) { player.last = 0; player.raf = requestAnimationFrame(frame); } }); player.io.observe(cv); }
-  setPlaying(player.playing);
+  setPlaying(same ? player.playing : !reduced);
 }
 /* the demo goes on where it stopped, once it can be seen again */
 function wakePlayer() { if (player.cv && player.playing && player.visible && !player.raf) { player.last = 0; player.raf = requestAnimationFrame(frame); } }
@@ -87,12 +92,17 @@ function stopPlayer() {
 function drawThumbs() {
   const dpr = Math.min(2.5, window.devicePixelRatio || 1);
   wearLook(); C.bg = C.halo = C.surface;
-  for (const cv of $$('.ex-thumb')) {
+  for (const cv of $$('.ex-thumb.rnd')) {
+    cv.width = cv.height = Math.round(58 * dpr); const g = cv.getContext('2d'), z = cv.width / SW;
+    C.bg = 'none'; C.halo = cssVar('--th') || '#E4DAFF'; g.setTransform(z, 0, 0, z, 0, 0); renderAnim(g, cv.dataset.anim, 0.6, C, true, 360);
+  }
+  C.bg = C.halo = C.surface;
+  for (const cv of $$('.ex-thumb:not(.rnd)')) {
     cv.width = Math.round(68 * dpr); cv.height = Math.round(49 * dpr);
     const g = cv.getContext('2d'), z = cv.width / SW;
     g.setTransform(z, 0, 0, z, 0, 0); renderAnim(g, cv.dataset.anim, 0.5, C, true);
   }
   C.bg = ''; C.halo = C.stage;
 }
-function onTheme() { readColors(); drawThumbs(); if (player.cv && !player.playing) paintStage(player.lastT); }
+function onTheme() { readColors(); player.halo = cssVar('--gy-halo') || '#fff'; drawThumbs(); if (player.cv && !player.playing) paintStage(player.lastT); }
 

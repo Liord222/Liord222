@@ -84,36 +84,29 @@ function haptic(kind) {
 }
 /* sound and touch together, for the moments that earn both */
 function feel(kind, touch) { sfx(kind); haptic(touch || (kind === 'set' ? 'success' : kind === 'pr' ? 'pr' : 'heavy')); }
-/* the points of a set: the number rises over the lifter (at: milliseconds until the map is open; without a map, over the demo), and its
-   stars fly to the counter, which counts them in one by one. A personal best comes with its cup and more stars */
-function popGain(n, pr, at) {
+/* the points of a set: the counter pops in at the top, coins leave the place of the tap one after another and fly into it, and each one
+   that lands adds its part. Nothing stands in the middle of the screen. A large sum is more coins, never more than ten */
+function popGain(n, pr) {
   const to = ptsNow(); for (const o of $$('.pts,.fst')) o.remove();
-  if (!(n > 0) || reduced) { S.ptsSeen = null; ptsPaint(to); return; }
-  const map = mapOk() && !!MAP.on && !!MAP.w, w = map ? at || 0 : 0, f = document.createElement('div'); f.className = 'pts' + (pr ? ' pr' : '') + (map ? ' on-map' : ''); f.setAttribute('aria-hidden', 'true');
-  f.innerHTML = (pr ? '<span class="pts-r"></span>' + pic('cup', 'pts-cup') + '<span class="pts-w">' + say('שיא אישי', 'Personal best') + '</span>' : '') + '<b class="pts-n">' + Ltr('+' + nf(n)) + '</b>';
-  if (map) { const p = mapSpot(), half = pr ? 130 : 90; f.style.left = Math.max(half, Math.min(innerWidth - half, p.x)) + 'px'; f.style.top = Math.max(pr ? 230 : 130, p.y) + 'px'; }
-  f.style.setProperty('--w', w + 'ms'); document.body.appendChild(f);
-  setTimeout(() => f.remove(), w + (pr ? 2400 : 1500)); setTimeout(() => { if (f.isConnected) flyStars(f, n, pr); }, w + (pr ? 1150 : 520));
-  if (!map) requestAnimationFrame(() => { f.style.top = laneTop(); });
-}
-function flyStars(f, n, pr) {
-  const pill = $$('.xpp').filter((p) => p.offsetParent !== null && !p.closest('.ghost')).pop(), end = () => { S.ptsSeen = null; ptsPaint(ptsNow()); };
-  if (!pill) { end(); return; }
-  const a = $('.pts-n', f).getBoundingClientRect(), b = $('img', pill).getBoundingClientRect(), x0 = a.left + a.width / 2, y0 = a.top + a.height / 2, x1 = b.left + b.width / 2, y1 = b.top + b.height / 2, N = pr ? 12 : 7, was = S.ptsSeen != null ? S.ptsSeen : ptsNow() - n;
-  for (let i = 0; i < N; i++) {
-    const el = document.createElement('i'), an = (i / N) * 6.28 + 0.4, bx = x0 + Math.cos(an) * (pr ? 96 : 58), by = y0 + Math.sin(an) * (pr ? 72 : 40), mx = (bx + x1) / 2 + (i % 2 ? 64 : -64), my = Math.min(by, y1) + Math.abs(by - y1) * 0.35, fr = [];
-    el.className = 'fst'; el.innerHTML = pic('star', ''); document.body.appendChild(el);
-    const at = (x, y, s, r) => 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + s.toFixed(2) + ') rotate(' + r + 'deg)';
-    for (let s = 0; s <= 14; s++) { const t = s / 14, u = 1 - t; fr.push({ transform: at(u * u * bx + 2 * u * t * mx + t * t * x1, u * u * by + 2 * u * t * my + t * t * y1, 1.15 - t * 0.45, Math.round(t * 300)) }); }
-    el.animate([{ transform: at(x0, y0, 0, -90) }, { transform: at(bx, by, 1.15, 0) }], { duration: 280, easing: 'cubic-bezier(.2,.9,.3,1.4)', fill: 'forwards' });
-    const go = el.animate(fr, { duration: 540, delay: 300 + i * 42, easing: 'cubic-bezier(.5,0,.8,.6)', fill: 'forwards' });
-    go.onfinish = () => {
-      if (!el.isConnected) return; el.remove();
-      if (i === N - 1) end(); else { S.ptsSeen = Math.round(was + (n * (i + 1)) / N); ptsPaint(S.ptsSeen); }
-      for (const p of $$('.xpp')) p.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.14)' }, { transform: 'scale(1)' }], { duration: 170 });
-      sfx('pt', i); if (i % 2 === 0) haptic('step');
+  const c = ptsCtr(), cnt = $('.cnt', c), pod = $('.pod', c);
+  if (!(n > 0)) { S.ptsSeen = null; ptsPaint(to); return; }
+  clearTimeout(c._t); c.classList.add('on');
+  const was = S.ptsSeen != null ? S.ptsSeen : to - n, done = () => { S.ptsSeen = null; ptsPaint(ptsNow()); clearTimeout(c._t); c._t = setTimeout(() => c.classList.remove('on'), 1250); };
+  if (reduced) { cnt.textContent = nf(was); requestAnimationFrame(() => { ptsPaint(to); pod.classList.remove('ring'); void pod.offsetWidth; pod.classList.add('ring'); }); done(); return; }
+  cnt.textContent = nf(was);
+  const k = Math.max(1, Math.min(10, Math.round(n / 20))), each = Math.floor(n / k), tap = S.tapAt && Date.now() - S.tapAt.t < 1500 ? S.tapAt : { x: innerWidth / 2, y: innerHeight - 80 };
+  const aim = $('.ptc', pod).getBoundingClientRect(), x1 = aim.left + aim.width / 2, y1 = aim.top + aim.height / 2;
+  let got = was;
+  for (let i = 0; i < k; i++) setTimeout(() => {
+    const el = document.createElement('span'); el.className = 'fst'; el.innerHTML = PT(); document.body.appendChild(el);
+    const sx = (Math.random() - 0.5) * 110, sy = -(34 + Math.random() * 46), o = 'translate(' + tap.x + 'px,' + tap.y + 'px) ';
+    el.animate([{ transform: o + 'translate(0,0) scale(.3)', easing: 'cubic-bezier(.2,.8,.3,1)' }, { transform: o + 'translate(' + sx + 'px,' + sy + 'px) scale(1)', offset: 0.32, easing: 'cubic-bezier(.55,0,.85,.45)' },
+      { transform: o + 'translate(' + (x1 - tap.x) + 'px,' + (y1 - tap.y) + 'px) scale(.62)' }], { duration: 560, fill: 'forwards' }).onfinish = () => {
+      el.remove(); got += i === k - 1 ? n - each * (k - 1) : each; S.ptsSeen = got; cnt.textContent = nf(got);
+      pod.classList.remove('bump'); void pod.offsetWidth; pod.classList.add('bump'); sfx('pt', i);
+      if (i === k - 1) done();
     };
-  }
+  }, i * 75);
 }
 /* where a short note shows: over the top of the drawing of the exercise when it is on the screen; otherwise where its style puts it */
 function laneTop() {

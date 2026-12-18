@@ -151,14 +151,14 @@ const adv = async (pg) => { if (await pg.$('#msAdv[aria-expanded="false"]')) { a
   await clean('more'); await snap(p, 'en3b-more'); await p.click('#sheet [data-close]'); await p.waitForTimeout(250);
   await p.click('#dkHit'); await p.waitForTimeout(600);
   const rt = await txt('#dock');
-  check('the rest is in English', rt.includes('−15') && rt.includes('+15') && rt.includes('Continue') && !rt.includes('Next:') && !rt.includes('Logged') && (await p.getAttribute('#rtUndo', 'aria-label')) === 'Take back the set that was logged' && (await p.getAttribute('#rtPlus', 'aria-label')) === '15 seconds more' && (await p.$$('#dock button')).length === 4, rt);
+  check('the rest is in English', rt.includes('Rest') && rt.includes('Skip') && !rt.includes('Next:') && !rt.includes('Logged') && (await p.getAttribute('#rtUndo', 'aria-label')) === 'Take back the set that was logged' && (await p.$$('#dock button')).length === 2, rt);
   await clean('the rest timer'); await snap(p, 'en4-rest');
   /* a change of language reaches the timer that is already running */
   await p.evaluate(() => setLang('he')); await p.waitForTimeout(350);
   check('(the check itself sees Hebrew when there is some)', (await hebOn(p)).length > 12, (await hebOn(p)).length);
-  check('the running timer follows a change of language', (await txt('#dock')).includes('המשך') && (await p.evaluate(() => document.documentElement.dir)) === 'rtl' && (await txt('#tabbar')).includes('אימונים') && (await txt('#exList .ex-name')) === 'לחיצת חזה בשיפוע עליון בסמית׳', await txt('#dock'));
+  check('the running timer follows a change of language', (await txt('#dock')).includes('דלג') && (await p.evaluate(() => document.documentElement.dir)) === 'rtl' && (await txt('#tabbar')).includes('אימונים') && (await txt('#exList .ex-name')) === 'לחיצת חזה בשיפוע עליון בסמית׳', await txt('#dock'));
   await p.evaluate(() => setLang('en')); await p.waitForTimeout(350);
-  check('and back', (await txt('#dock')).includes('Continue') && (await txt('#exList .ex-name')) === 'Incline Smith Machine Press', await txt('#dock'));
+  check('and back', (await txt('#dock')).includes('Skip') && (await txt('#exList .ex-name')) === 'Incline Smith Machine Press', await txt('#dock'));
   await p.click('#rtSkip'); await p.waitForTimeout(250);
   await fillAll(p); await p.waitForTimeout(500);
   const fb = await txt('#dock');
@@ -360,9 +360,10 @@ const adv = async (pg) => { if (await pg.$('#msAdv[aria-expanded="false"]')) { a
   check('a level-up and its rewards are told in English', /Level \d+/.test(await txt('#sheet')) && /\d+ prizes unlocked/.test(await txt('#sheet')) && !(await txt('#sheet')).includes('Achievement') && (await txt('#sheet')).includes('Well done'), await txt('#sheet'));
   await clean('a level-up'); await snap(p, 'en17-levelup');
   await p.click('#sheetClose'); await p.waitForTimeout(250);
-  await p.evaluate(() => { levelUp(7); });
+  await p.evaluate(() => { window.__lvup = true; levelUp(7); window.__lvup = false; });
   await p.waitForTimeout(150);
-  check('the level-up note is in English', (await txt('#toast')) === 'Level 7', await txt('#toast'));
+  const lvEn = await p.evaluate(() => { const l = document.querySelector('#lvUp'), r = l && [l.querySelector('h2').textContent, l.querySelector('.fr b').textContent, l.querySelector('.bk b').textContent, l.getAttribute('aria-label')].join('|'); if (l) l.remove(); return r; });
+  check('the level-up screen is in English', lvEn === 'Level up|6|7|Level up: 7', lvEn);
   await p.evaluate(() => { startDeload(); renderHome(); }); await p.waitForTimeout(150);
   check('a banner is in English', (await txt('#home .banner')).includes('The easy week has started. Half the sets and less weight for this week\'s workouts.') && (await p.getAttribute('#home .banner-x', 'aria-label')) === 'Close', await txt('#home .banner'));
   await tab('home'); await clean('today, in an easy week');

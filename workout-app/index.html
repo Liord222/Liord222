@@ -2838,6 +2838,116 @@ svg.ai{display:block;fill:none;stroke:none;overflow:visible}
 .player .xpbar{height:10px;background:color-mix(in srgb,var(--ink) 11%,transparent)}
 @media (prefers-reduced-motion: reduce){.wk-segs i{animation:none}}
 @media (max-height:700px){.card.next{padding:18px 20px 18px}.next h2{font-size:30px}.next .meta{padding-bottom:14px}.player{padding-top:4px}.p-ava{width:62px;height:62px}}
+
+/* ================================================================== points, levels and the rest (handed-over design, 18 Dec 2026)
+   One gold coin wherever a point is shown. A counter at the top that comes only with points, coins that fly to it from the tap, a round
+   medal that turns over to a new level, and a rest whose water is the clock */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ptc{--s:28px;position:relative;width:var(--s);height:var(--s);border-radius:50%;flex:none;display:inline-block;box-shadow:0 calc(var(--s)*.05) calc(var(--s)*.14) rgb(120 70 0 / .45)}
+.ptc svg{display:block;width:100%;height:100%}
+.xp-tag{gap:6px}.xp-tag .ptc{--s:18px}.card.next .xp-tag .ptc{--s:20px}
+/* the counter */
+.pctr{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99;display:flex;justify-content:center;pointer-events:none;opacity:0;transform:scale(.6);transition:transform .2s ease-in,opacity .18s ease-in}
+.pctr.on{opacity:1;transform:scale(1);transition:transform .3s cubic-bezier(.3,1.5,.5,1),opacity .1s}
+.pctr.cut{transition:none}
+.pctr .pod{height:44px;min-width:104px;padding:0 16px 0 7px;border-radius:22px;background:#fff;display:flex;direction:ltr;align-items:center;justify-content:center;gap:8px;color:#0B0B0F;font-weight:900;font-size:22px;font-variant-numeric:tabular-nums}
+.pctr .pod .ptc{--s:30px}
+.pctr .pod.bump{animation:pctr-bump .2s ease-out}
+.pctr .pod.ring{animation:pctr-ring .4s ease-out}
+@keyframes pctr-bump{0%{transform:scale(1);box-shadow:0 0 0 0 rgb(255 201 60 / 0)}40%{transform:scale(1.08);box-shadow:0 0 0 3.5px rgb(255 201 60)}100%{transform:scale(1);box-shadow:0 0 0 0 rgb(255 201 60 / 0)}}
+@keyframes pctr-ring{0%,100%{box-shadow:0 0 0 0 rgb(255 201 60 / 0)}40%{box-shadow:0 0 0 3.5px rgb(255 201 60)}}
+.fst{position:fixed;left:0;top:0;z-index:98;pointer-events:none;width:36px;height:36px;margin:-18px}
+.fst .ptc{--s:36px}
+/* the bar of a level, home and the end of a workout */
+.xpbar.lvb{position:relative;overflow:visible;height:12px;border-radius:6px;background:#E6E4EE;box-shadow:none}
+.xpbar.lvb>i{position:relative;min-width:0;border-radius:6px;background:#6D3FE0}
+.lvb .knob{--s:26px;position:absolute;inset-inline-end:-13px;top:50%;margin-top:-13px}
+:root[data-theme="dark"] .xpbar.lvb{background:#2E2650}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .xpbar.lvb{background:#2E2650}}
+.player .p-txt{gap:8px}
+.p-top{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.p-rank{display:grid;gap:1px;font-size:inherit}
+.p-rank b{font-size:24px;font-weight:800;line-height:1.1;color:var(--ink);letter-spacing:-.01em}
+.p-rank small{font-size:14px;font-weight:600;color:var(--ink-3)}
+.p-pts{display:inline-flex;align-items:center;gap:7px;margin:0;direction:ltr;font-size:24px;font-weight:800;color:var(--ink);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.p-pts .ptc{--s:28px}
+.p-bar{display:flex;align-items:center;gap:18px}
+.p-bar>b{min-width:10px;text-align:center;font-size:15px;font-weight:700;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.p-bar>b:first-child{color:var(--ink)}
+.p-bar .xpbar{flex:1}
+.p-next{font-size:14.5px;font-weight:500;color:var(--ink-2)}.p-next b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.fn-xp .ptc.fn-star{--s:52px;animation:pop-in .5s cubic-bezier(.2,.9,.3,1.4) .8s both}
+.fn-lv{gap:20px}
+.fn-lv .xpbar.lvb{flex:1;height:14px}.fn-lv .lvb .knob{--s:30px;inset-inline-end:-15px;margin-top:-15px}
+.fn-now,.fn-nx{min-width:12px;text-align:center;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+.fn-now{color:var(--ink)}.fn-nx{color:var(--ink-3)}
+.fn-now.pop{animation:pop-in .5s cubic-bezier(.3,1.5,.5,1)}
+:root[data-theme="dark"] .fn-lv .xpbar.lvb{background:#2E2650}
+/* a new level */
+.lvup{position:absolute;inset:0;z-index:30;background:#2A1178;color:#fff;opacity:0;pointer-events:none;transition:opacity .28s;overflow:hidden;--cy:calc(50% - 6px)}
+.lvup.lvfix{position:fixed;z-index:120}
+.lvup.on{opacity:1;pointer-events:auto}
+.lvup h2{position:absolute;top:calc(var(--cy) - 270px);left:0;right:0;margin:0;text-align:center;font-size:44px;font-weight:900;letter-spacing:-.5px;color:#fff;opacity:0;transform:scale(.6);z-index:2}
+.lvup.on h2{opacity:1;transform:none;transition:opacity .3s .1s,transform .5s cubic-bezier(.2,.9,.3,1.3) .1s}
+.lvc{position:absolute;left:0;right:0;top:calc(var(--cy) - 170px);height:340px;display:grid;grid-template:100%/100%;place-items:center}
+.lvc>*{grid-area:1/1}
+.lvup .grow{transform:scale(0)}
+.lvup.on .grow{transform:scale(1);transition:transform .7s cubic-bezier(.3,1.55,.5,1) .3s}
+.lvup .persp{perspective:800px}
+.lvup .flip{transform-style:preserve-3d}
+.medal3d{width:224px;height:224px;position:relative}
+.medal3d>i{position:absolute;inset:0;border-radius:50%;background:#C98200;transform:translateZ(calc(var(--i)*1.6px))}
+.medal3d .f{position:absolute;inset:0;border-radius:50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center;color:#fff;font-size:118px;font-weight:900;line-height:1;text-shadow:0 5px 0 rgb(40 15 120 / .45);direction:ltr;font-variant-numeric:tabular-nums}
+.medal3d .f>svg{position:absolute;inset:0;width:100%;height:100%}
+.medal3d .f>b{position:relative;font-weight:inherit}
+.medal3d .fr{transform:translateZ(11px)}
+.medal3d .bk{transform:rotateY(180deg) translateZ(11px)}
+.lvup.flip .flip{transition:transform .95s cubic-bezier(.3,.3,.2,1.15);transform:rotateY(540deg)}
+.lvup.flip .persp{animation:lv-punch .95s cubic-bezier(.3,.6,.3,1)}
+@keyframes lv-punch{0%{transform:scale(1)}40%{transform:scale(1.16)}100%{transform:scale(1)}}
+.lvup .wash{position:absolute;left:50%;top:var(--cy);width:2100px;height:2100px;margin:-1050px;border-radius:50%;background:#6D3FE0;transform:scale(0)}
+.lvup.flip .wash{transform:scale(1);transition:transform 1.05s cubic-bezier(.3,0,.2,1) .32s}
+.lvup .edge{position:absolute;left:50%;top:var(--cy);width:300px;height:300px;margin:-150px;border-radius:50%;border:2.5px solid #FFE08A;opacity:0}
+.lvup.flip .edge{animation:lv-edge 1.05s cubic-bezier(.3,0,.2,1) .32s}
+@keyframes lv-edge{0%{opacity:1;transform:scale(.7)}100%{opacity:0;transform:scale(5.6)}}
+.lvup .glow{width:430px;height:430px;border-radius:50%;background:radial-gradient(closest-side,rgb(255 206 84 / .95) 0,rgb(255 201 60 / .45) 45%,rgb(255 201 60 / 0) 100%);mix-blend-mode:screen;opacity:0;transform:scale(.6)}
+.lvup.on .glow{opacity:.55;transform:scale(1);transition:opacity .6s .5s,transform .8s .5s}
+.lvup.flip .glow{animation:lv-flash 1.1s ease-out .3s}
+@keyframes lv-flash{0%{opacity:.55;transform:scale(1)}30%{opacity:1;transform:scale(1.45)}100%{opacity:.55;transform:scale(1)}}
+.lvup .sheen{position:absolute;inset:24px;border-radius:50%;overflow:hidden}
+.lvup .sheen::before{content:"";position:absolute;left:-30%;right:-30%;height:34%;top:-50%;background:linear-gradient(rgb(255 255 255 / 0),rgb(255 255 255 / .5),rgb(255 255 255 / 0));transform:rotate(-22deg)}
+.lvup.flip .bk .sheen::before{animation:lv-sheen 2.2s ease-in-out .8s infinite}
+@keyframes lv-sheen{0%{top:-50%}36%,100%{top:130%}}
+.sheet .lvup{z-index:8}
+.lvup.was{opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){
+  .lvup .grow,.lvup.on .grow{transform:none;transition:opacity .3s}.lvup .grow{opacity:0}.lvup.on .grow{opacity:1}
+  .lvup.flip .flip{transition:none;transform:none}.lvup.flip .persp,.lvup.flip .glow,.lvup.flip .edge,.lvup.flip .bk .sheen::before{animation:none}
+  .lvup .bk{display:none}.lvup.flip .bk{display:grid;transform:translateZ(12px)}.lvup .edge{display:none}
+  .lvup .wash{transform:none;opacity:0}.lvup.flip .wash{opacity:1;transition:opacity .4s}
+  .pctr,.pctr.on{transform:none;transition:opacity .15s}}
+/* the rest: the water is the clock */
+.dock.rest{top:0;bottom:0;border-radius:0;box-shadow:none;background:#6D3FE0;color:#fff;padding:0;overflow:hidden;touch-action:none;cursor:ns-resize;-webkit-user-select:none;user-select:none}
+.dock.rest .dock-in{display:block;position:static;max-width:none;min-height:0;padding:0}
+.dock.rest.fresh{animation:rt-in .25s ease-out}
+@keyframes rt-in{from{opacity:0}}
+.rw{position:absolute;left:0;top:-20px;width:100%;height:calc(100% + 240px);will-change:transform;pointer-events:none}
+.rw svg{position:absolute;left:0;top:0;width:100%;height:100%}
+.rdig{position:absolute;left:0;right:0;top:0;height:170px;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;will-change:transform}
+.bob{display:flex;flex-direction:column;align-items:center;animation:rt-bob 3.4s ease-in-out infinite alternate}
+@keyframes rt-bob{from{transform:translateY(-4px) rotate(-1.2deg)}to{transform:translateY(4px) rotate(1.2deg)}}
+.bob small{font-size:17px;font-weight:500;color:rgb(255 255 255 / .8)}
+.bob .rtime{font-size:92px;font-weight:800;letter-spacing:-3px;line-height:1.05;color:#fff;direction:ltr;font-variant-numeric:tabular-nums}
+.bob .grab{width:46px;height:5px;border-radius:3px;background:rgb(255 255 255 / .6);margin-top:8px}
+.dock.go .bob small,.dock.go .bob .grab{opacity:0}
+.dock.go .bob .rtime{font-size:64px;letter-spacing:-1px;direction:rtl}
+.rt-cta{position:absolute;left:20px;right:20px;bottom:max(40px,calc(env(safe-area-inset-bottom,0px) + 8px));height:58px;border:0;border-radius:19px;background:rgb(255 255 255 / .2);color:#fff;font-family:inherit;font-size:20px;font-weight:800;cursor:pointer;transition:transform .12s ease-out,background .3s,color .3s;z-index:5}
+.rt-cta:active{transform:scale(.95)}
+.dock.go .rt-cta{background:#fff;color:#6D3FE0}
+.dock.rest .rt-top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:16px;right:16px;display:flex;min-height:0;z-index:5}
+.dock.rest .rt-undo{width:44px;height:44px;background:rgb(255 255 255 / .2);color:#fff;box-shadow:none}
+.dock.rest .rt-undo:active{transform:scale(.95)}
+@media (prefers-reduced-motion:reduce){.bob{animation:none}}
 </style>
 <div class="app" id="app" dir="rtl" lang="he" data-view="home">
   <header class="wrap brand">
@@ -6826,8 +6936,25 @@ const MAP = { w: null, key: '', run: 0, on: '' };
 const mapOk = () => window.__map !== false && !!$('#map');
 /* the points of this workout so far: the number on the pill at the top */
 const ptsNow = () => { const s = live(S.tab); return s ? tally(Object.assign({}, s, { end: 0 })).xp : 0; };
-const ptsPill = () => '<span class="xpp" role="img" aria-label="' + say('הנקודות של האימון', 'Points of this workout') + '">' + pic('star', 'xpp-i') + '<b>' + nf(S.ptsSeen != null ? S.ptsSeen : ptsNow()) + '</b></span>';
-const ptsPaint = (n) => { for (const b of $$('.xpp b')) b.textContent = nf(n); };
+/* a point is a gold coin with a star struck in it; a level is a purple shield with a gold rim */
+/* the gold coin and the face of the level medal, drawn once and used everywhere (the design handed over on 18 Dec 2026) */
+const GOLD_DEFS = '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>' +
+  '<radialGradient id="gcoinF" cx="0.34" cy="0.28" r="0.977"><stop offset="0" stop-color="#FFF0A8"/><stop offset="0.44" stop-color="#FFC93C"/><stop offset="1" stop-color="#F0A800"/></radialGradient>' +
+  '<symbol id="gcoin" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="url(#gcoinF)"/><circle cx="50" cy="50" r="44.75" fill="none" stroke="#E09B00" stroke-width="10.5"/><circle cx="50" cy="50" r="45.75" fill="none" stroke="#F5B71E" stroke-width="8.5"/>' +
+  '<path transform="translate(25 25) scale(2.08333)" d="M12 2.8l2.7 5.8 6.3.8-4.65 4.35 1.2 6.25L12 16.9 6.45 20l1.2-6.25L3 9.4l6.3-.8z" fill="#C28100" stroke="#C28100" stroke-width="1.7" stroke-linejoin="round"/></symbol>' +
+  '<radialGradient id="gmedalF" cx="0.34" cy="0.28" r="0.977"><stop offset="0" stop-color="#9D80F7"/><stop offset="0.52" stop-color="#6D3FE0"/><stop offset="1" stop-color="#5A2FD0"/></radialGradient>' +
+  '<symbol id="gmedal" viewBox="0 0 224 224"><circle cx="112" cy="112" r="112" fill="url(#gmedalF)"/><circle cx="112" cy="112" r="98.5" fill="none" stroke="#E5A100" stroke-width="27"/><circle cx="112" cy="112" r="100" fill="none" stroke="#F9BD27" stroke-width="24"/></symbol></defs></svg>';
+const goldDefs = () => { if (!document.getElementById('gcoin')) document.body.insertAdjacentHTML('afterbegin', GOLD_DEFS); };
+const PT = (c) => { goldDefs(); return '<span class="ptc' + (c ? ' ' + c : '') + '" aria-hidden="true"><svg viewBox="0 0 100 100"><use href="#gcoin"/></svg></span>'; };
+/* the counter of the points of this workout: hidden, it pops in at the top when points come, takes the coins, and goes */
+function ptsCtr() {
+  let c = document.getElementById('ptsCtr');
+  if (!c) { document.body.insertAdjacentHTML('beforeend', '<div class="pctr" id="ptsCtr" aria-hidden="true"><div class="pod">' + PT() + '<b class="cnt">0</b></div></div>'); c = document.getElementById('ptsCtr'); }
+  return c;
+}
+function ptsCtrHide(now) { const c = document.getElementById('ptsCtr'); if (!c) return; clearTimeout(c._t); if (now) c.classList.add('cut'); c.classList.remove('on'); if (now) { void c.offsetWidth; c.classList.remove('cut'); } }
+const ptsPill = () => '<span class="xpp" role="img" aria-label="' + say('הנקודות של האימון', 'Points of this workout') + '">' + PT('xpp-i') + '<b>' + nf(S.ptsSeen != null ? S.ptsSeen : ptsNow()) + '</b></span>';
+const ptsPaint = (n) => { for (const b of $$('.xpp b,#ptsCtr .cnt')) b.textContent = nf(n); };
 const mapDone = (list) => { const s = live(S.tab); return list.map((e) => (s ? Math.min(e.sets, doneCount(s, e)) : 0)); };
 function mapMake() {
   const box = $('#mapW'), s = live(S.tab), list = exList(S.tab, s), T = worldAt(s && hasDone(s) ? s.ts : Date.now());
@@ -6934,7 +7061,7 @@ function arrive(v) {
   clearTimeout(S.enterT); S.enterT = setTimeout(() => el.classList.remove('enter'), 1500);
 }
 /* what belongs to the workout on screen (the open exercise, a set being edited, the rest and its Undo) is let go when another workout opens */
-function leaveWorkout() { S.open = null; S.edit = null; S.drafts = {}; S.resetAsk = false; S.fbFor = null; S.preOpen = false; S.banner = ''; S.bannerKind = ''; clearTimeout(S.slideT); if (rest.on) { clearInterval(rest.iv); rest.on = false; rest.last = null; } S.ptsSeen = null; mapHide(); }
+function leaveWorkout() { S.open = null; S.edit = null; S.drafts = {}; S.resetAsk = false; S.fbFor = null; S.preOpen = false; S.banner = ''; S.bannerKind = ''; clearTimeout(S.slideT); if (rest.on) { clearInterval(rest.iv); rest.on = false; rest.last = null; } S.ptsSeen = null; ptsCtrHide(true); mapHide(); }
 /* open a workout: the one that is next (from the big button) or one picked from the week */
 function openWorkout(w, picked) {
   if (picked) S.touched = true;
@@ -7020,7 +7147,7 @@ function renderHome() {
     '<section class="card next ' + wkTone(w) + '" aria-label="' + (s ? say('האימון שבאמצע', 'The workout in progress') : say('האימון הבא', 'The next workout')) + '"><div class="next-top"><p class="k">' + (s ? say('באמצע', 'In progress') : say('האימון הבא', 'Up next')) + ' · ' + wkOrd(w) + '</p></div><h2>' + wkHead(w) + '</h2>' +
     (ownName(w) ? '<p class="mus">' + wkMus(w) + '</p>' : '') +
     '<p class="meta"><span>' + (s ? N(dn) + say(' מתוך ', ' of ') + N(total) + say(' סטים', ' sets') : cnt(list.length, 'תרגילים', 'תרגיל אחד', 'exercises', 'exercise') + ' · ' + N(minsOf(list, w)) + say('\u00A0דק׳', '\u00A0min')) + '</span>' +
-    '<span class="xp-tag" title="' + say('נקודות על אימון מלא', 'Points for the full workout') + '">' + STAR + Ltr('+' + nf(xpPlan(list))) + say(' נקודות', ' pts') + '</span></p>' +
+    '<span class="xp-tag" title="' + say('נקודות על אימון מלא', 'Points for the full workout') + '">' + PT() + Ltr('+' + nf(xpPlan(list))) + say(' נקודות', ' pts') + '</span></p>' +
     '<button class="btn primary big" id="homeGo" type="button" data-w="' + w + '">' + (s ? say('המשך אימון', 'Continue workout') : say('התחל אימון', 'Start workout')) + '</button></section>' +
     weekHTML(Wm, !!(P.m && P.dl));
 }
@@ -7031,7 +7158,7 @@ const totals = () => { const s = live(S.tab), l = exList(S.tab, s); return { tot
 /* how far the workout is: one quiet bar of the sets done */
 function updateProgress() {
   const t = totals(), pct = t.total ? Math.round((Math.min(t.dn, t.total) / t.total) * 100) : 0;
-  $('#wkBar').innerHTML = ptsPill() + '<div class="bar" role="img" aria-label="' + t.dn + say(' מתוך ', ' of ') + t.total + say(' סטים', ' sets') + '"><i style="width:' + pct + '%"></i></div>';
+  $('#wkBar').innerHTML = '<div class="bar" role="img" aria-label="' + t.dn + say(' מתוך ', ' of ') + t.total + say(' סטים', ' sets') + '"><i style="width:' + pct + '%"></i></div>';
 }
 /* the top of a workout: its name, and which exercise of it is on screen */
 function renderHero() {
@@ -7354,12 +7481,14 @@ function renderDock() {
   let cls = 'dock', h;
   if (rest.on) {
     /* the rest takes the whole screen: behind it the map of the workout, at its side a small clock, and at the foot the way on */
-    const L = rest.last, bn = (d) => '<button type="button" id="' + (d > 0 ? 'rtPlus' : 'rtMinus') + '" aria-label="' + (d > 0 ? say('הוסף 15 שניות', '15 seconds more') : say('הפחת 15 שניות', '15 seconds less')) + '">' + Ltr(d > 0 ? '+15' : '−15') + '</button>';
-    cls += ' rest' + (mapOk() ? ' mapped' : '') + (rest.fresh ? ' fresh' : ''); rest.fresh = false;
-    h = '<div class="rt-top"><button class="rt-undo" id="rtUndo" type="button" aria-label="' + say('ביטול הסט שנרשם', 'Take back the set that was logged') + '"' + (L ? '' : ' hidden') + '>' + ICON.undo + '</button>' + ptsPill() + '<span class="rt-sp"></span></div>' +
-      '<div class="rt"><div class="rt-clock"><div class="rt-ring"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="t" cx="100" cy="100" r="82"/><circle class="f" id="rtFill" cx="100" cy="100" r="82" pathLength="100"/></svg>' +
-      '<div class="rt-time" id="rtTime">0:00</div></div>' + bn(1) + bn(-1) + '<div class="rt-word" id="rtWord"></div></div></div>' +
-      '<div class="rt-foot"><button type="button" id="rtSkip" class="go">' + say('המשך', 'Continue') + '</button></div>';
+    /* the water is the clock: it goes down with the time, the time floats on it, a finger moves it up or down, and "skip" empties it */
+    const L = rest.last, W1 = 'M0 20C65.5 0 131 40 196.5 20S327.5 0 393 20V920H0Z', W2 = 'M0 20C65.5 40 131 0 196.5 20S327.5 40 393 20V920H0Z',
+      wave = (fill, a, b, dur, dy) => '<svg viewBox="0 0 393 920" preserveAspectRatio="none" style="top:' + dy + 'px"><path fill="' + fill + '" d="' + a + '">' + (reduced ? '' : '<animate attributeName="d" dur="' + dur + 's" repeatCount="indefinite" values="' + a + ';' + b + ';' + a + '" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"/>') + '</path></svg>';
+    cls += ' rest' + (rest.fresh ? ' fresh' : ''); rest.fresh = false;
+    h = '<div class="rt-top"><button class="rt-undo" id="rtUndo" type="button" aria-label="' + say('ביטול הסט שנרשם', 'Take back the set that was logged') + '"' + (L ? '' : ' hidden') + '>' + ICON.undo + '</button>' + '</div>' +
+      '<div class="rw" id="rtWater" aria-hidden="true">' + wave('#6233D8', W2, W1, 4.6, -9) + wave('#5529CC', W1, W2, 3.4, 0) + '</div>' +
+      '<div class="rdig" id="rtDig"><div class="bob"><small id="rtWord">' + say('מנוחה', 'Rest') + '</small><b class="rtime" id="rtTime" role="timer">0:00</b><i class="grab"></i></div></div>' +
+      '<button type="button" id="rtSkip" class="rt-cta">' + say('דלג', 'Skip') + '</button>';
   } else if (fbp && (S.fbFor === S.open || !anyLeft(s))) {
     /* no rest is running: the question stands above the way on, and never in its way */
     S.edit = null;
@@ -7465,14 +7594,14 @@ function commitSet(e, i, kg, reps) {
   renderMe(); setTimeout(() => bump(lv0), reduced ? 0 : pr ? 2300 : 1600);
   S.why = false;
   if (!left(e)) askFb(e, s);
-  if (!list.some(left)) { stopRest(); mapRest(e.id, -1, 480, pr); popGain(won, pr, 480); return; }
+  if (!list.some(left)) { stopRest(); mapRest(e.id, -1, 480, pr); popGain(won, pr); return; }
   let nxt = e, label;
   if (left(e)) {
     const ni = firstUndone(s, e), T = targetOf(e, ni, s), inv = LIB[e.mv].inv, n = e.sets;
     label = () => say('סט ', 'Set ') + (ni + 1) + say(' מתוך ', ' of ') + n + (T && T.mode === 'down' ? ' · ' + (inv ? say('מוסיפים סיוע ', 'More help: ') : say('מורידים ל-', 'Down to ')) + fmtKg(T.kg) + say(' ק״ג', ' kg') : T && T.mode === 'cal' ? ' · ' + (inv ? say('פחות סיוע ', 'Less help: ') : say('מעלים ל-', 'Up to ')) + fmtKg(T.kg) + say(' ק״ג', ' kg') : '');
   } else { nxt = list.slice(list.indexOf(e) + 1).find(left) || list.find(left); const id = nxt.id; label = () => { const x = findEx(id); return x ? x.nm : ''; }; }
   startRest(e.rest[0], e.rest[1], label, { ex: e.id, i, kg, reps, pr });
-  mapRest(e.id, list.indexOf(nxt), 480, pr); popGain(won, pr, 480);
+  popGain(won, pr);
   /* the exercise is finished: the next one slides in while the rest runs */
   clearTimeout(S.slideT);
   if (nxt !== e) S.slideT = setTimeout(() => { const L = rest.last; if (rest.on && L && L.ex === e.id && L.i === i && !left(e) && S.tab === wkOf(nxt.id) && S.open === e.id) { openEx(nxt.id, true, 1); } }, 750);
@@ -7483,26 +7612,47 @@ function afterEdit(e) { refreshEx(e); renderMe(); renderTabs(); renderHistory();
 const REST_TOP = 180;
 function startRest(min, max, label, last) {
   clearInterval(rest.iv); max = Math.min(max, REST_TOP); min = Math.min(min, max);
-  Object.assign(rest, { on: true, start: Date.now(), min, max, scale: max, minHit: false, ended: 0, label, last });
-  S.edit = null; rest.fresh = true; renderDock(); tickRest(); rest.iv = setInterval(tickRest, 100);
-  /* the rest covers the whole screen of a phone: the drawing under it is not drawn for nothing while it lasts */
+  Object.assign(rest, { on: true, start: Date.now(), min, max, scale: max, face: Math.max(120, max), minHit: false, ended: 0, hold: null, drain: null, grab: null, label, last });
+  S.edit = null; rest.fresh = true; renderDock(); tickRest(); rest.iv = setInterval(tickRest, 250);
+  const run = ++rest.run || (rest.run = 1), loop = () => { if (!rest.on || rest.run !== run) return; tickRest(); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
   const dk = $('#dock'); player.under = !!dk && dk.offsetTop <= 0 && dk.offsetHeight >= innerHeight - 1;
+}
+/* the time left: held under a finger, emptied fast after "skip", or running */
+function restLeft() {
+  if (rest.hold != null) return rest.hold;
+  if (rest.drain) return Math.max(0, rest.drain.from - (140 * (Date.now() - rest.drain.t)) / 1000);
+  return Math.max(0, rest.max - (Date.now() - rest.start) / 1000);
 }
 function tickRest() {
   if (!rest.on) return;
-  const el = (Date.now() - rest.start) / 1000, left = Math.max(0, rest.max - el), d = $('#dock'), tm = $('#rtTime');
-  if (!tm) return;
-  const mm = mmss(Math.ceil(left)); if (tm.textContent !== mm) tm.textContent = mm;
-  const face = Math.max(rest.scale || rest.max, 1), fr = Math.max(0, Math.min(1, left / face));
-  $('#rtFill').style.strokeDashoffset = String(((1 - fr) * 100).toFixed(2));
-  /* the last half minute is the time to get ready (yellow), and at nothing left the clock says go (green). Time that is added takes both back */
-  const soon = left > 0 && left <= Math.min(30, face / 2);
+  const left = restLeft(), d = $('#dock'), tm = $('#rtTime'), wa = $('#rtWater');
+  if (!tm || !wa) return;
+  /* the line of the water: 120 over the foot of the screen with nothing left, 292 under its top at the most */
+  const H = d.clientHeight || innerHeight, span = Math.max(120, H - 412), y = H - 120 - (Math.min(left, rest.face) / rest.face) * span;
+  wa.style.transform = 'translateY(' + y.toFixed(1) + 'px)'; $('#rtDig').style.transform = 'translateY(' + (y - 176).toFixed(1) + 'px)';
+  if (!rest.ended) { const mm = mmss(Math.ceil(left)); if (tm.textContent !== mm) tm.textContent = mm; }
+  const soon = left > 0 && left <= Math.min(30, rest.face / 2);
   if (soon && !rest.minHit) { rest.minHit = true; beep(1); } else if (!soon && left > 0) rest.minHit = false;
-  if (left <= 0 && !rest.ended) { rest.ended = Date.now(); beep(2); haptic('heavy'); }
-  d.classList.toggle('ready', soon && !rest.ended); d.classList.toggle('go', !!rest.ended);
-  const word = rest.ended ? say('קדימה', 'Go') : soon ? say(S.cfg.me.look.body === 1 ? 'תתכונני' : 'תתכונן', 'Get ready') : say('מנוחה', 'Rest');
-  const rw = $('#rtWord'); if (rw.textContent !== word) rw.textContent = word;
+  if (left <= 0 && !rest.ended && rest.hold == null) {
+    rest.ended = Date.now(); rest.drain = null; rest.max = Math.min(rest.max, (rest.ended - rest.start) / 1000); beep(2); haptic('success');
+  }
+  if (rest.ended && !d.classList.contains('go')) { d.classList.add('go'); tm.textContent = say('קדימה', 'Go'); $('#rtSkip').textContent = say('לסט הבא', 'Next set'); }
   if (rest.ended && Date.now() - rest.ended > 4000) stopRest();
+}
+/* a finger on the water moves it: up is more time, down is less, and the time waits while it is held */
+function restGrab(ev) {
+  if (!rest.on || rest.ended) return;
+  const H = $('#dock').clientHeight || innerHeight, span = Math.max(120, H - 412), from = restLeft(), y0 = ev.clientY;
+  rest.drain = null; rest.hold = from; haptic('tap');
+  const move = (e) => { rest.hold = Math.max(1, Math.min(rest.face, from + ((y0 - e.clientY) * rest.face) / span)); tickRest(); };
+  const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+    if (rest.hold == null) return; rest.max = rest.hold; rest.start = Date.now(); rest.scale = Math.max(rest.scale || 0, rest.max); rest.hold = null; tickRest(); };
+  window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+}
+function skipRest() {
+  if (!rest.on) return;
+  if (rest.ended || window.__drain === false || reduced) { stopRest(); return; }
+  if (!rest.drain) { rest.drain = { from: restLeft(), t: Date.now() }; rest.hold = null; haptic('tap'); }
 }
 function stopRest() {
   const L = rest.on ? rest.last : null;
@@ -7525,7 +7675,7 @@ function exIntro(e, first) {
   const s0 = live(S.tab), back = !!first && !(s0 && hasDone(s0));
   clearTimeout(XI.g); box.className = 'xi xn';
   box.innerHTML = '<div class="xn-in" role="dialog" aria-modal="true" aria-labelledby="xiT"><div class="xn-top">' +
-    (back ? '<button class="rd-btn xi-back" id="xiBack" type="button" aria-label="' + say('חזרה', 'Back') + '">' + ICON.back + '</button>' : '<span></span>') + ptsPill() + '<span></span></div>' +
+    (back ? '<button class="rd-btn xi-back" id="xiBack" type="button" aria-label="' + say('חזרה', 'Back') + '">' + ICON.back + '</button>' : '<span></span>') + '<span></span><span></span></div>' +
     '<h2 class="xo-t" id="xiT">' + e.nm + '</h2>' + stageHTML() +
     '<div class="spd" role="group" aria-label="' + say('מהירות ההדמיה', 'Speed of the demo') + '">' + [0.5, 1, 2].map((v) => '<button type="button" data-sp="' + v + '" aria-pressed="' + (v === 1) + '">' + Ltr(v + '×') + '</button>').join('') + '</div>' +
     '<button class="btn primary big xo-go" id="xiGo" type="button">' + say('התחל', 'Start') + '</button></div>';
@@ -7552,7 +7702,7 @@ function nudgeRest(d) {
 }
 function undoLast() {
   const L = rest.last, e = L && findEx(L.ex); if (!e) return;
-  S.ptsSeen = null; for (const f of $$('.pts,.fst')) f.remove();
+  S.ptsSeen = null; for (const f of $$('.pts,.fst')) f.remove(); ptsCtrHide(true);
   clearTimeout(S.slideT); clearRow(e, L.i); clearInterval(rest.iv); rest.on = false; rest.last = null;
   if (S.fbFor === e.id) S.fbFor = null;
   if (S.tab === wkOf(e.id) && S.open !== e.id) openEx(e.id, false);
@@ -7629,31 +7779,31 @@ function showSummary(s, R) {
   sh.innerHTML = '<div class="sheet-in fn' + (up ? ' lv-up' : '') + '" role="dialog" aria-modal="true" aria-label="' + say('סיכום אימון', 'Workout summary') + '"><canvas class="confetti" id="confetti" aria-hidden="true"></canvas>' +
     '<div class="fn-sc" aria-hidden="true"><i class="fn-glow"></i>' + pic('podium', 'fn-pod') + '<div class="fn-av" id="sumAv">' + avatar(from, {}) + '</div></div>' +
     '<div class="fn-t"><h2 class="fn-h">' + say('כל הכבוד', 'Well done') + (who ? ' <bdi>' + esc(who) + '</bdi>' : '') + '</h2><p class="fn-k">' + wkName(s.w) + say(' הושלם', ' complete') + (s.dl ? say(' · שבוע קל', ' · easy week') : '') + '</p></div>' +
-    '<p class="fn-xp" aria-label="' + nf(y.xp) + say(' נקודות', ' points') + '">' + pic('star', 'fn-star') + '<b id="stXp" dir="ltr">+' + nf(y.xp) + '</b></p>' +
-    '<div class="fn-lv"><b class="lv-badge" id="sumLv">' + say('רמה ', 'Level ') + from + '</b><span class="xpbar"><i id="sumBar" style="width:' + pctOf(R.from) + '%"></i></span><b class="fn-nx" id="sumNx">' + (from + 1) + '</b></div>' +
+    '<p class="fn-xp" aria-label="' + nf(y.xp) + say(' נקודות', ' points') + '">' + PT('fn-star') + '<b id="stXp" dir="ltr">+' + nf(y.xp) + '</b></p>' +
+    '<div class="fn-lv"><b class="fn-now" id="sumLv"><span class="vh">' + say('רמה ', 'Level ') + '</span>' + from + '</b>' + lvBar(pctOf(R.from), 'sumBar') + '<b class="fn-nx" id="sumNx">' + (from + 1) + '</b></div>' +
     (chips.length ? '<ul class="fn-new">' + chips.join('') + '</ul>' : '') + '<div id="sumBox">' + sumBoxHTML(bk) + '</div>' +
     '<ul class="fn-st">' + tile('stSets', y.sets, y.sets === 1 ? say('סט', 'set') : say('סטים', 'sets')) + tile('stMin', mins, mins === 1 ? say('דקה', 'minute') : say('דקות', 'minutes')) +
       (better ? tile('stPct', '+' + pct + '%', say('מהפעם הקודמת', 'on last time')) : y.prs ? tile('stPrs', y.prs, y.prs === 1 ? say('שיא', 'best') : say('שיאים', 'bests')) : '') + '</ul>' +
     '<button class="btn primary big" id="sheetClose" type="button">' + say('המשך', 'Continue') + '</button>' +
-    (up ? '<div class="fn-up" id="sumUp" aria-live="polite"><i class="fn-ray" aria-hidden="true"></i><div class="fn-up-in"><p>' + say('עלית לרמה', 'You reached level') + '</p><div class="fn-bdg">' + pic('badge', '') + '<b>' + R.to.lvl + '</b></div></div></div>' : '') + '</div>';
+    (up ? '<div class="lvup" id="sumUp" aria-live="polite">' + lvUpHTML(R.from.lvl, R.to.lvl) + '</div>' : '') + '</div>';
   sh.hidden = false; const box = $('.sheet-in', sh); box.scrollTop = 0; $('#sheetClose').focus({ preventScroll: true });
   const av = () => $('#sumAv .av'), bar = $('#sumBar'), ranked = up && window.__rank !== false && rankOf(R.to.lvl).i > rankOf(R.from.lvl).i;
   /* what happens, and when. A tap anywhere brings the rest of it at once; the button is there from the first moment */
   const steps = [[reduced ? 0 : 560, () => { sfx('done'); haptic('heavy'); if (av()) av().classList.add('cheer', 'grin'); confetti($('#confetti'), up ? 70 : 50); }],
     [1700, () => { bar.style.width = (up ? 100 : pctOf(R.to)) + '%'; sfx('coin', 4); }]];
   if (up) steps.push([2500, () => {
-    $('#sumAv').innerHTML = avatar(R.to.lvl, { flex: true }); $('#sumLv').textContent = say('רמה ', 'Level ') + R.to.lvl; $('#sumNx').textContent = R.to.lvl + 1;
+    $('#sumAv').innerHTML = avatar(R.to.lvl, { flex: true }); $('#sumLv').innerHTML = '<span class="vh">' + say('רמה ', 'Level ') + '</span>' + R.to.lvl; $('#sumNx').textContent = R.to.lvl + 1;
     bar.style.transition = 'none'; bar.style.width = '0%'; void bar.offsetWidth; bar.style.transition = '';
-    if (ranked) rankReveal(rankOf(R.to.lvl)); else { $('#sumUp').classList.add('on'); sfx('glory'); haptic('pr'); }
-  }], [4700, () => { $('#sumUp').classList.remove('on'); $('#sumUp').classList.add('was'); $('#sumLv').classList.add('pop'); bar.style.width = pctOf(R.to) + '%'; confetti($('#confetti'), 60); }]);
+    if (ranked) rankReveal(rankOf(R.to.lvl)); else lvUpPlay($('#sumUp'));
+  }], [7000, () => { $('#sumUp').classList.remove('on'); $('#sumUp').classList.add('was'); $('#sumLv').classList.add('pop'); bar.style.width = pctOf(R.to) + '%'; confetti($('#confetti'), 60); }]);
   let k = 0, T = 0; const t0 = performance.now();
   const next = () => { if (k >= steps.length) return; T = setTimeout(() => { if (S.sheet !== 'sum' || !bar.isConnected) return; steps[k++][1](); next(); }, reduced ? 0 : Math.max(0, steps[k][0] - (performance.now() - t0))); };
-  runUp($('#stXp'), y.xp, '+', '', 1000, 800); runUp($('#stSets'), y.sets, '', '', 700, up ? 4700 : 1900); runUp($('#stMin'), mins, '', '', 800, up ? 4700 : 1900);
-  if (better) runUp($('#stPct'), pct, '+', '%', 900, up ? 4700 : 1900); else if (y.prs) runUp($('#stPrs'), y.prs, '', '', 700, up ? 4700 : 1900);
+  runUp($('#stXp'), y.xp, '+', '', 1000, 800); runUp($('#stSets'), y.sets, '', '', 700, up ? 7000 : 1900); runUp($('#stMin'), mins, '', '', 800, up ? 7000 : 1900);
+  if (better) runUp($('#stPct'), pct, '+', '%', 900, up ? 7000 : 1900); else if (y.prs) runUp($('#stPrs'), y.prs, '', '', 700, up ? 7000 : 1900);
   next();
   box.addEventListener('click', (ev) => {
     if (ev.target.closest('button') || k >= steps.length) return;
-    clearTimeout(T); box.classList.add('now'); while (k < steps.length) { const i = k++; if (i !== 2 || ranked) steps[i][1](); else { $('#sumUp').classList.add('on'); steps[i][1](); } }
+    clearTimeout(T); box.classList.add('now'); while (k < steps.length) { const i = k++; if (i !== 2 || ranked) steps[i][1](); else { lvUpPlay($('#sumUp')); $('#sumUp').classList.add('flip'); steps[i][1](); } }
   });
 }
 function finishWorkout() {
@@ -7871,6 +8021,8 @@ function wireApp() {
   let hold = 0, rep = 0;
   const endHold = () => { clearTimeout(hold); clearInterval(rep); };
   dock.addEventListener('pointerdown', (ev) => {
+    if (ev.target.closest('#dkHit')) S.tapAt = { x: ev.clientX, y: ev.clientY, t: Date.now() };
+    if (rest.on && !ev.target.closest('button')) { restGrab(ev); return; }
     const st = ev.target.closest('.step,.rstep'); if (!st) return;
     /* the press is left to go on to the control (an iPhone ticks only then), and the hand feels each step */
     const d = +st.dataset.d, go = st.classList.contains('rstep') ? stepReps : stepKg; go(d); haptic('select'); endHold();
@@ -7886,7 +8038,7 @@ function wireApp() {
        "Set done", on "Set done" after Continue or Next exercise, on the questions after the last set. It is not meant for them */
     const quick = (t0, ms) => ev.detail !== 0 && Date.now() - (t0 || 0) < (ms || 250);
     /* the rest takes a third of a second to cover the screen: until it has, a tap was aimed at what stood there before */
-    if ((rest.on && id && /^rt/.test(id) && quick(rest.start, mapOk() ? 560 : 340)) || (id === 'dkHit' && quick(S.hitAt)) || ((id === 'dkFinish' || t.closest('[data-fb]')) && quick(S.justDone && S.justDone.t))) return;
+    if ((rest.on && id && /^rt/.test(id) && quick(rest.start, 200)) || (id === 'dkHit' && quick(S.hitAt)) || ((id === 'dkFinish' || t.closest('[data-fb]')) && quick(S.justDone && S.justDone.t))) return;
     const st = t.closest('.step,.rstep'); if (st) { if (ev.detail === 0) (st.classList.contains('rstep') ? stepReps : stepKg)(+st.dataset.d); return; }
     const fbBtn = t.closest('[data-fb]'); if (fbBtn) { onFb(fbBtn.closest('.fbk').dataset.ex, fbBtn.dataset.fb, +fbBtn.dataset.v); return; }
     const pa = t.closest('[data-painask]'); if (pa) { S.fbPain = pa.dataset.painask; renderDock(); return; }
@@ -7897,7 +8049,7 @@ function wireApp() {
     else if (id === 'dkKg') typeKg();
     else if (id === 'dkFinish') finishWorkout();
     else if (id === 'dkWhy') { S.why = !S.why; renderDock(); }
-    else if (id === 'rtSkip') { S.hitAt = Date.now(); stopRest(); }
+    else if (id === 'rtSkip') { S.hitAt = Date.now(); skipRest(); }
     else if (id === 'rtPlus') nudgeRest(15);
     else if (id === 'rtMinus') nudgeRest(-15);
     else if (id === 'rtUndo') undoLast();
@@ -8089,36 +8241,29 @@ function haptic(kind) {
 }
 /* sound and touch together, for the moments that earn both */
 function feel(kind, touch) { sfx(kind); haptic(touch || (kind === 'set' ? 'success' : kind === 'pr' ? 'pr' : 'heavy')); }
-/* the points of a set: the number rises over the lifter (at: milliseconds until the map is open; without a map, over the demo), and its
-   stars fly to the counter, which counts them in one by one. A personal best comes with its cup and more stars */
-function popGain(n, pr, at) {
+/* the points of a set: the counter pops in at the top, coins leave the place of the tap one after another and fly into it, and each one
+   that lands adds its part. Nothing stands in the middle of the screen. A large sum is more coins, never more than ten */
+function popGain(n, pr) {
   const to = ptsNow(); for (const o of $$('.pts,.fst')) o.remove();
-  if (!(n > 0) || reduced) { S.ptsSeen = null; ptsPaint(to); return; }
-  const map = mapOk() && !!MAP.on && !!MAP.w, w = map ? at || 0 : 0, f = document.createElement('div'); f.className = 'pts' + (pr ? ' pr' : '') + (map ? ' on-map' : ''); f.setAttribute('aria-hidden', 'true');
-  f.innerHTML = (pr ? '<span class="pts-r"></span>' + pic('cup', 'pts-cup') + '<span class="pts-w">' + say('שיא אישי', 'Personal best') + '</span>' : '') + '<b class="pts-n">' + Ltr('+' + nf(n)) + '</b>';
-  if (map) { const p = mapSpot(), half = pr ? 130 : 90; f.style.left = Math.max(half, Math.min(innerWidth - half, p.x)) + 'px'; f.style.top = Math.max(pr ? 230 : 130, p.y) + 'px'; }
-  f.style.setProperty('--w', w + 'ms'); document.body.appendChild(f);
-  setTimeout(() => f.remove(), w + (pr ? 2400 : 1500)); setTimeout(() => { if (f.isConnected) flyStars(f, n, pr); }, w + (pr ? 1150 : 520));
-  if (!map) requestAnimationFrame(() => { f.style.top = laneTop(); });
-}
-function flyStars(f, n, pr) {
-  const pill = $$('.xpp').filter((p) => p.offsetParent !== null && !p.closest('.ghost')).pop(), end = () => { S.ptsSeen = null; ptsPaint(ptsNow()); };
-  if (!pill) { end(); return; }
-  const a = $('.pts-n', f).getBoundingClientRect(), b = $('img', pill).getBoundingClientRect(), x0 = a.left + a.width / 2, y0 = a.top + a.height / 2, x1 = b.left + b.width / 2, y1 = b.top + b.height / 2, N = pr ? 12 : 7, was = S.ptsSeen != null ? S.ptsSeen : ptsNow() - n;
-  for (let i = 0; i < N; i++) {
-    const el = document.createElement('i'), an = (i / N) * 6.28 + 0.4, bx = x0 + Math.cos(an) * (pr ? 96 : 58), by = y0 + Math.sin(an) * (pr ? 72 : 40), mx = (bx + x1) / 2 + (i % 2 ? 64 : -64), my = Math.min(by, y1) + Math.abs(by - y1) * 0.35, fr = [];
-    el.className = 'fst'; el.innerHTML = pic('star', ''); document.body.appendChild(el);
-    const at = (x, y, s, r) => 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + s.toFixed(2) + ') rotate(' + r + 'deg)';
-    for (let s = 0; s <= 14; s++) { const t = s / 14, u = 1 - t; fr.push({ transform: at(u * u * bx + 2 * u * t * mx + t * t * x1, u * u * by + 2 * u * t * my + t * t * y1, 1.15 - t * 0.45, Math.round(t * 300)) }); }
-    el.animate([{ transform: at(x0, y0, 0, -90) }, { transform: at(bx, by, 1.15, 0) }], { duration: 280, easing: 'cubic-bezier(.2,.9,.3,1.4)', fill: 'forwards' });
-    const go = el.animate(fr, { duration: 540, delay: 300 + i * 42, easing: 'cubic-bezier(.5,0,.8,.6)', fill: 'forwards' });
-    go.onfinish = () => {
-      if (!el.isConnected) return; el.remove();
-      if (i === N - 1) end(); else { S.ptsSeen = Math.round(was + (n * (i + 1)) / N); ptsPaint(S.ptsSeen); }
-      for (const p of $$('.xpp')) p.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.14)' }, { transform: 'scale(1)' }], { duration: 170 });
-      sfx('pt', i); if (i % 2 === 0) haptic('step');
+  const c = ptsCtr(), cnt = $('.cnt', c), pod = $('.pod', c);
+  if (!(n > 0)) { S.ptsSeen = null; ptsPaint(to); return; }
+  clearTimeout(c._t); c.classList.add('on');
+  const was = S.ptsSeen != null ? S.ptsSeen : to - n, done = () => { S.ptsSeen = null; ptsPaint(ptsNow()); clearTimeout(c._t); c._t = setTimeout(() => c.classList.remove('on'), 1250); };
+  if (reduced) { cnt.textContent = nf(was); requestAnimationFrame(() => { ptsPaint(to); pod.classList.remove('ring'); void pod.offsetWidth; pod.classList.add('ring'); }); done(); return; }
+  cnt.textContent = nf(was);
+  const k = Math.max(1, Math.min(10, Math.round(n / 20))), each = Math.floor(n / k), tap = S.tapAt && Date.now() - S.tapAt.t < 1500 ? S.tapAt : { x: innerWidth / 2, y: innerHeight - 80 };
+  const aim = $('.ptc', pod).getBoundingClientRect(), x1 = aim.left + aim.width / 2, y1 = aim.top + aim.height / 2;
+  let got = was;
+  for (let i = 0; i < k; i++) setTimeout(() => {
+    const el = document.createElement('span'); el.className = 'fst'; el.innerHTML = PT(); document.body.appendChild(el);
+    const sx = (Math.random() - 0.5) * 110, sy = -(34 + Math.random() * 46), o = 'translate(' + tap.x + 'px,' + tap.y + 'px) ';
+    el.animate([{ transform: o + 'translate(0,0) scale(.3)', easing: 'cubic-bezier(.2,.8,.3,1)' }, { transform: o + 'translate(' + sx + 'px,' + sy + 'px) scale(1)', offset: 0.32, easing: 'cubic-bezier(.55,0,.85,.45)' },
+      { transform: o + 'translate(' + (x1 - tap.x) + 'px,' + (y1 - tap.y) + 'px) scale(.62)' }], { duration: 560, fill: 'forwards' }).onfinish = () => {
+      el.remove(); got += i === k - 1 ? n - each * (k - 1) : each; S.ptsSeen = got; cnt.textContent = nf(got);
+      pod.classList.remove('bump'); void pod.offsetWidth; pod.classList.add('bump'); sfx('pt', i);
+      if (i === k - 1) done();
     };
-  }
+  }, i * 75);
 }
 /* where a short note shows: over the top of the drawing of the exercise when it is on the screen; otherwise where its style puts it */
 function laneTop() {
@@ -8517,6 +8662,8 @@ const flameSVG = () => '<svg class="flame" viewBox="0 0 24 24" aria-hidden="true
 const glyph = (k, cls) => '<svg class="i' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + GLYPH[k] + '</svg>';
 const nf = (n) => Math.round(n).toLocaleString('en-US');
 const pctOf = (L) => Math.max(0, Math.min(100, Math.round((L.into / L.need) * 100)));
+/* the bar of a level: flat purple, and the coin rides its edge */
+const lvBar = (p, id) => '<span class="xpbar lvb"><i' + (id ? ' id="' + id + '"' : '') + ' style="width:' + p + '%">' + PT('knob') + '</i></span>';
 const xpBar = (p, id) => '<span class="xpbar"><i' + (id ? ' id="' + id + '"' : '') + ' style="width:' + p + '%"></i></span>';
 /* the player's character: built at least as far as the experience they came with (see EXP_BASE) */
 const avatar = (lvl, o) => avatarSVG(Object.assign({}, S.cfg.me.look, { wear: S.cfg.me.shop.on }), lvl, Object.assign({ base: EXP_BASE[expNow()] || 0 }, o));
@@ -8534,7 +8681,9 @@ function renderMe() {
 function playerHTML(P) {
   const me = S.cfg.me;
   return '<button class="player" id="playerBtn" type="button" aria-label="' + say('הפרופיל שלי: רמה ', 'My profile: level ') + P.L.lvl + ', ' + nm(P.rank) + '"><span class="p-ava r' + P.rank.i + '">' + avatar(P.L.lvl, { bust: true }) + '</span>' +
-    '<span class="p-txt">' + (me.name ? '<b>' + say('היי ', 'Hi, ') + '<bdi>' + esc(me.name) + '</bdi></b>' : '') + '<span class="p-rank"><span class="lv-badge">' + say('רמה ', 'Level ') + P.L.lvl + '</span>' + nm(P.rank) + '<span class="p-pts">' + nf(P.L.into) + ' / ' + nf(P.L.need) + say(' נק׳', ' pts') + '</span></span>' + xpBar(pctOf(P.L)) + '</span>' +
+    '<span class="p-txt">' + (me.name ? '<b>' + say('היי ', 'Hi, ') + '<bdi>' + esc(me.name) + '</bdi></b>' : '') + '<span class="p-top"><span class="p-rank"><b>' + nm(P.rank) + '</b><small>' + say('רמה ', 'Level ') + P.L.lvl + '</small></span><span class="p-pts">' + PT() + '<b>' + nf(P.L.into) + '</b></span></span>' +
+      '<span class="p-bar"><b>' + P.L.lvl + '</b>' + lvBar(pctOf(P.L)) + '<b>' + (P.L.lvl + 1) + '</b></span>' +
+      '<span class="p-next">' + say('עוד <b>' + nf(P.L.need - P.L.into) + '</b> נקודות לרמה ' + (P.L.lvl + 1), '<b>' + nf(P.L.need - P.L.into) + '</b> points to level ' + (P.L.lvl + 1)) + '</span></span>' +
     (P.X.days ? '<span class="p-streak" title="' + say('רצף יומי', 'Day streak') + '">' + flameSVG() + '<b>' + P.X.days + '</b></span>' : '') + '</button>';
 }
 /* a coin of the kiosk */
@@ -9051,7 +9200,24 @@ function chime() {
     });
   } catch (e) { /* no audio here */ }
 }
-function levelUp(lvl) { if (S.sheet === 'sum') { chime(); return; } for (const o of $$('.pts')) o.remove(); toast(pic('star') + '<b>' + say('רמה ', 'Level ') + lvl + '</b>'); $('#toast').classList.add('lvl'); setTimeout(() => $('#toast').classList.remove('lvl'), 2800); chime(); haptic('heavy'); }
+/* a level is reached: a dark screen, the medal of the old level grows into place, turns over to the new one, and the light of the brand
+   fills the screen from it. A tap, or a few seconds, closes it */
+const lvUpHTML = (a, b) => '<div class="wash"></div><div class="edge"></div><h2>' + say('עלית לרמה', 'Level up') + '</h2><div class="lvc"><div class="glow"></div><div class="grow"><div class="persp"><div class="flip medal3d">' +
+  Array.from({ length: 13 }, (_, i) => '<i style="--i:' + (i - 6) + '"></i>').join('') +
+  '<div class="f fr"><svg viewBox="0 0 224 224"><use href="#gmedal"/></svg><b>' + a + '</b><i class="sheen"></i></div><div class="f bk"><svg viewBox="0 0 224 224"><use href="#gmedal"/></svg><b>' + b + '</b><i class="sheen"></i></div></div></div></div></div>';
+function lvUpPlay(el) {
+  el.classList.add('on'); clearTimeout(el._f);
+  el._f = setTimeout(() => { if (!el.isConnected) return; el.classList.add('flip'); haptic('heavy'); sfx('glory'); }, reduced ? 0 : 1800);
+}
+function lvUpShow(lvl) {
+  goldDefs(); let el = document.getElementById('lvUp'); if (el) el.remove();
+  document.body.insertAdjacentHTML('beforeend', '<div class="lvup lvfix" id="lvUp" role="dialog" aria-label="' + say('עלית לרמה ', 'Level up: ') + lvl + '">' + lvUpHTML(lvl - 1, lvl) + '</div>');
+  el = document.getElementById('lvUp'); void el.offsetWidth; lvUpPlay(el);
+  const shut = () => { clearTimeout(el._c); el.classList.remove('on'); setTimeout(() => el.remove(), 300); };
+  el.addEventListener('click', () => { if (el.classList.contains('flip')) shut(); });
+  el._c = setTimeout(shut, reduced ? 2600 : 4800);
+}
+function levelUp(lvl) { if (S.sheet === 'sum') { chime(); return; } for (const o of $$('.pts')) o.remove(); if (window.__lvup !== false) lvUpShow(lvl); chime(); }
 /* call after a change that may have earned points, with the level from before it */
 function bump(lv0) { if (lv0 && S.lvl > lv0) levelUp(S.lvl); }
 /* paper confetti over a sheet: a short burst that falls and stops by itself */

@@ -48,7 +48,7 @@ function arrive(v) {
   clearTimeout(S.enterT); S.enterT = setTimeout(() => el.classList.remove('enter'), 1500);
 }
 /* what belongs to the workout on screen (the open exercise, a set being edited, the rest and its Undo) is let go when another workout opens */
-function leaveWorkout() { S.open = null; S.edit = null; S.drafts = {}; S.resetAsk = false; S.fbFor = null; S.preOpen = false; S.banner = ''; S.bannerKind = ''; clearTimeout(S.slideT); if (rest.on) { clearInterval(rest.iv); rest.on = false; rest.last = null; } S.ptsSeen = null; mapHide(); }
+function leaveWorkout() { S.open = null; S.edit = null; S.drafts = {}; S.resetAsk = false; S.fbFor = null; S.preOpen = false; S.banner = ''; S.bannerKind = ''; clearTimeout(S.slideT); if (rest.on) { clearInterval(rest.iv); rest.on = false; rest.last = null; } S.ptsSeen = null; ptsCtrHide(true); mapHide(); }
 /* open a workout: the one that is next (from the big button) or one picked from the week */
 function openWorkout(w, picked) {
   if (picked) S.touched = true;
@@ -134,7 +134,7 @@ function renderHome() {
     '<section class="card next ' + wkTone(w) + '" aria-label="' + (s ? say('האימון שבאמצע', 'The workout in progress') : say('האימון הבא', 'The next workout')) + '"><div class="next-top"><p class="k">' + (s ? say('באמצע', 'In progress') : say('האימון הבא', 'Up next')) + ' · ' + wkOrd(w) + '</p></div><h2>' + wkHead(w) + '</h2>' +
     (ownName(w) ? '<p class="mus">' + wkMus(w) + '</p>' : '') +
     '<p class="meta"><span>' + (s ? N(dn) + say(' מתוך ', ' of ') + N(total) + say(' סטים', ' sets') : cnt(list.length, 'תרגילים', 'תרגיל אחד', 'exercises', 'exercise') + ' · ' + N(minsOf(list, w)) + say('\u00A0דק׳', '\u00A0min')) + '</span>' +
-    '<span class="xp-tag" title="' + say('נקודות על אימון מלא', 'Points for the full workout') + '">' + STAR + Ltr('+' + nf(xpPlan(list))) + say(' נקודות', ' pts') + '</span></p>' +
+    '<span class="xp-tag" title="' + say('נקודות על אימון מלא', 'Points for the full workout') + '">' + PT() + Ltr('+' + nf(xpPlan(list))) + say(' נקודות', ' pts') + '</span></p>' +
     '<button class="btn primary big" id="homeGo" type="button" data-w="' + w + '">' + (s ? say('המשך אימון', 'Continue workout') : say('התחל אימון', 'Start workout')) + '</button></section>' +
     weekHTML(Wm, !!(P.m && P.dl));
 }
@@ -145,7 +145,7 @@ const totals = () => { const s = live(S.tab), l = exList(S.tab, s); return { tot
 /* how far the workout is: one quiet bar of the sets done */
 function updateProgress() {
   const t = totals(), pct = t.total ? Math.round((Math.min(t.dn, t.total) / t.total) * 100) : 0;
-  $('#wkBar').innerHTML = ptsPill() + '<div class="bar" role="img" aria-label="' + t.dn + say(' מתוך ', ' of ') + t.total + say(' סטים', ' sets') + '"><i style="width:' + pct + '%"></i></div>';
+  $('#wkBar').innerHTML = '<div class="bar" role="img" aria-label="' + t.dn + say(' מתוך ', ' of ') + t.total + say(' סטים', ' sets') + '"><i style="width:' + pct + '%"></i></div>';
 }
 /* the top of a workout: its name, and which exercise of it is on screen */
 function renderHero() {
@@ -468,12 +468,14 @@ function renderDock() {
   let cls = 'dock', h;
   if (rest.on) {
     /* the rest takes the whole screen: behind it the map of the workout, at its side a small clock, and at the foot the way on */
-    const L = rest.last, bn = (d) => '<button type="button" id="' + (d > 0 ? 'rtPlus' : 'rtMinus') + '" aria-label="' + (d > 0 ? say('הוסף 15 שניות', '15 seconds more') : say('הפחת 15 שניות', '15 seconds less')) + '">' + Ltr(d > 0 ? '+15' : '−15') + '</button>';
-    cls += ' rest' + (mapOk() ? ' mapped' : '') + (rest.fresh ? ' fresh' : ''); rest.fresh = false;
-    h = '<div class="rt-top"><button class="rt-undo" id="rtUndo" type="button" aria-label="' + say('ביטול הסט שנרשם', 'Take back the set that was logged') + '"' + (L ? '' : ' hidden') + '>' + ICON.undo + '</button>' + ptsPill() + '<span class="rt-sp"></span></div>' +
-      '<div class="rt"><div class="rt-clock"><div class="rt-ring"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="t" cx="100" cy="100" r="82"/><circle class="f" id="rtFill" cx="100" cy="100" r="82" pathLength="100"/></svg>' +
-      '<div class="rt-time" id="rtTime">0:00</div></div>' + bn(1) + bn(-1) + '<div class="rt-word" id="rtWord"></div></div></div>' +
-      '<div class="rt-foot"><button type="button" id="rtSkip" class="go">' + say('המשך', 'Continue') + '</button></div>';
+    /* the water is the clock: it goes down with the time, the time floats on it, a finger moves it up or down, and "skip" empties it */
+    const L = rest.last, W1 = 'M0 20C65.5 0 131 40 196.5 20S327.5 0 393 20V920H0Z', W2 = 'M0 20C65.5 40 131 0 196.5 20S327.5 40 393 20V920H0Z',
+      wave = (fill, a, b, dur, dy) => '<svg viewBox="0 0 393 920" preserveAspectRatio="none" style="top:' + dy + 'px"><path fill="' + fill + '" d="' + a + '">' + (reduced ? '' : '<animate attributeName="d" dur="' + dur + 's" repeatCount="indefinite" values="' + a + ';' + b + ';' + a + '" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"/>') + '</path></svg>';
+    cls += ' rest' + (rest.fresh ? ' fresh' : ''); rest.fresh = false;
+    h = '<div class="rt-top"><button class="rt-undo" id="rtUndo" type="button" aria-label="' + say('ביטול הסט שנרשם', 'Take back the set that was logged') + '"' + (L ? '' : ' hidden') + '>' + ICON.undo + '</button>' + '</div>' +
+      '<div class="rw" id="rtWater" aria-hidden="true">' + wave('#6233D8', W2, W1, 4.6, -9) + wave('#5529CC', W1, W2, 3.4, 0) + '</div>' +
+      '<div class="rdig" id="rtDig"><div class="bob"><small id="rtWord">' + say('מנוחה', 'Rest') + '</small><b class="rtime" id="rtTime" role="timer">0:00</b><i class="grab"></i></div></div>' +
+      '<button type="button" id="rtSkip" class="rt-cta">' + say('דלג', 'Skip') + '</button>';
   } else if (fbp && (S.fbFor === S.open || !anyLeft(s))) {
     /* no rest is running: the question stands above the way on, and never in its way */
     S.edit = null;
@@ -579,14 +581,14 @@ function commitSet(e, i, kg, reps) {
   renderMe(); setTimeout(() => bump(lv0), reduced ? 0 : pr ? 2300 : 1600);
   S.why = false;
   if (!left(e)) askFb(e, s);
-  if (!list.some(left)) { stopRest(); mapRest(e.id, -1, 480, pr); popGain(won, pr, 480); return; }
+  if (!list.some(left)) { stopRest(); mapRest(e.id, -1, 480, pr); popGain(won, pr); return; }
   let nxt = e, label;
   if (left(e)) {
     const ni = firstUndone(s, e), T = targetOf(e, ni, s), inv = LIB[e.mv].inv, n = e.sets;
     label = () => say('סט ', 'Set ') + (ni + 1) + say(' מתוך ', ' of ') + n + (T && T.mode === 'down' ? ' · ' + (inv ? say('מוסיפים סיוע ', 'More help: ') : say('מורידים ל-', 'Down to ')) + fmtKg(T.kg) + say(' ק״ג', ' kg') : T && T.mode === 'cal' ? ' · ' + (inv ? say('פחות סיוע ', 'Less help: ') : say('מעלים ל-', 'Up to ')) + fmtKg(T.kg) + say(' ק״ג', ' kg') : '');
   } else { nxt = list.slice(list.indexOf(e) + 1).find(left) || list.find(left); const id = nxt.id; label = () => { const x = findEx(id); return x ? x.nm : ''; }; }
   startRest(e.rest[0], e.rest[1], label, { ex: e.id, i, kg, reps, pr });
-  mapRest(e.id, list.indexOf(nxt), 480, pr); popGain(won, pr, 480);
+  popGain(won, pr);
   /* the exercise is finished: the next one slides in while the rest runs */
   clearTimeout(S.slideT);
   if (nxt !== e) S.slideT = setTimeout(() => { const L = rest.last; if (rest.on && L && L.ex === e.id && L.i === i && !left(e) && S.tab === wkOf(nxt.id) && S.open === e.id) { openEx(nxt.id, true, 1); } }, 750);
@@ -597,26 +599,47 @@ function afterEdit(e) { refreshEx(e); renderMe(); renderTabs(); renderHistory();
 const REST_TOP = 180;
 function startRest(min, max, label, last) {
   clearInterval(rest.iv); max = Math.min(max, REST_TOP); min = Math.min(min, max);
-  Object.assign(rest, { on: true, start: Date.now(), min, max, scale: max, minHit: false, ended: 0, label, last });
-  S.edit = null; rest.fresh = true; renderDock(); tickRest(); rest.iv = setInterval(tickRest, 100);
-  /* the rest covers the whole screen of a phone: the drawing under it is not drawn for nothing while it lasts */
+  Object.assign(rest, { on: true, start: Date.now(), min, max, scale: max, face: Math.max(120, max), minHit: false, ended: 0, hold: null, drain: null, grab: null, label, last });
+  S.edit = null; rest.fresh = true; renderDock(); tickRest(); rest.iv = setInterval(tickRest, 250);
+  const run = ++rest.run || (rest.run = 1), loop = () => { if (!rest.on || rest.run !== run) return; tickRest(); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
   const dk = $('#dock'); player.under = !!dk && dk.offsetTop <= 0 && dk.offsetHeight >= innerHeight - 1;
+}
+/* the time left: held under a finger, emptied fast after "skip", or running */
+function restLeft() {
+  if (rest.hold != null) return rest.hold;
+  if (rest.drain) return Math.max(0, rest.drain.from - (140 * (Date.now() - rest.drain.t)) / 1000);
+  return Math.max(0, rest.max - (Date.now() - rest.start) / 1000);
 }
 function tickRest() {
   if (!rest.on) return;
-  const el = (Date.now() - rest.start) / 1000, left = Math.max(0, rest.max - el), d = $('#dock'), tm = $('#rtTime');
-  if (!tm) return;
-  const mm = mmss(Math.ceil(left)); if (tm.textContent !== mm) tm.textContent = mm;
-  const face = Math.max(rest.scale || rest.max, 1), fr = Math.max(0, Math.min(1, left / face));
-  $('#rtFill').style.strokeDashoffset = String(((1 - fr) * 100).toFixed(2));
-  /* the last half minute is the time to get ready (yellow), and at nothing left the clock says go (green). Time that is added takes both back */
-  const soon = left > 0 && left <= Math.min(30, face / 2);
+  const left = restLeft(), d = $('#dock'), tm = $('#rtTime'), wa = $('#rtWater');
+  if (!tm || !wa) return;
+  /* the line of the water: 120 over the foot of the screen with nothing left, 292 under its top at the most */
+  const H = d.clientHeight || innerHeight, span = Math.max(120, H - 412), y = H - 120 - (Math.min(left, rest.face) / rest.face) * span;
+  wa.style.transform = 'translateY(' + y.toFixed(1) + 'px)'; $('#rtDig').style.transform = 'translateY(' + (y - 176).toFixed(1) + 'px)';
+  if (!rest.ended) { const mm = mmss(Math.ceil(left)); if (tm.textContent !== mm) tm.textContent = mm; }
+  const soon = left > 0 && left <= Math.min(30, rest.face / 2);
   if (soon && !rest.minHit) { rest.minHit = true; beep(1); } else if (!soon && left > 0) rest.minHit = false;
-  if (left <= 0 && !rest.ended) { rest.ended = Date.now(); beep(2); haptic('heavy'); }
-  d.classList.toggle('ready', soon && !rest.ended); d.classList.toggle('go', !!rest.ended);
-  const word = rest.ended ? say('קדימה', 'Go') : soon ? say(S.cfg.me.look.body === 1 ? 'תתכונני' : 'תתכונן', 'Get ready') : say('מנוחה', 'Rest');
-  const rw = $('#rtWord'); if (rw.textContent !== word) rw.textContent = word;
+  if (left <= 0 && !rest.ended && rest.hold == null) {
+    rest.ended = Date.now(); rest.drain = null; rest.max = Math.min(rest.max, (rest.ended - rest.start) / 1000); beep(2); haptic('success');
+  }
+  if (rest.ended && !d.classList.contains('go')) { d.classList.add('go'); tm.textContent = say('קדימה', 'Go'); $('#rtSkip').textContent = say('לסט הבא', 'Next set'); }
   if (rest.ended && Date.now() - rest.ended > 4000) stopRest();
+}
+/* a finger on the water moves it: up is more time, down is less, and the time waits while it is held */
+function restGrab(ev) {
+  if (!rest.on || rest.ended) return;
+  const H = $('#dock').clientHeight || innerHeight, span = Math.max(120, H - 412), from = restLeft(), y0 = ev.clientY;
+  rest.drain = null; rest.hold = from; haptic('tap');
+  const move = (e) => { rest.hold = Math.max(1, Math.min(rest.face, from + ((y0 - e.clientY) * rest.face) / span)); tickRest(); };
+  const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+    if (rest.hold == null) return; rest.max = rest.hold; rest.start = Date.now(); rest.scale = Math.max(rest.scale || 0, rest.max); rest.hold = null; tickRest(); };
+  window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+}
+function skipRest() {
+  if (!rest.on) return;
+  if (rest.ended || window.__drain === false || reduced) { stopRest(); return; }
+  if (!rest.drain) { rest.drain = { from: restLeft(), t: Date.now() }; rest.hold = null; haptic('tap'); }
 }
 function stopRest() {
   const L = rest.on ? rest.last : null;
@@ -639,7 +662,7 @@ function exIntro(e, first) {
   const s0 = live(S.tab), back = !!first && !(s0 && hasDone(s0));
   clearTimeout(XI.g); box.className = 'xi xn';
   box.innerHTML = '<div class="xn-in" role="dialog" aria-modal="true" aria-labelledby="xiT"><div class="xn-top">' +
-    (back ? '<button class="rd-btn xi-back" id="xiBack" type="button" aria-label="' + say('חזרה', 'Back') + '">' + ICON.back + '</button>' : '<span></span>') + ptsPill() + '<span></span></div>' +
+    (back ? '<button class="rd-btn xi-back" id="xiBack" type="button" aria-label="' + say('חזרה', 'Back') + '">' + ICON.back + '</button>' : '<span></span>') + '<span></span><span></span></div>' +
     '<h2 class="xo-t" id="xiT">' + e.nm + '</h2>' + stageHTML() +
     '<div class="spd" role="group" aria-label="' + say('מהירות ההדמיה', 'Speed of the demo') + '">' + [0.5, 1, 2].map((v) => '<button type="button" data-sp="' + v + '" aria-pressed="' + (v === 1) + '">' + Ltr(v + '×') + '</button>').join('') + '</div>' +
     '<button class="btn primary big xo-go" id="xiGo" type="button">' + say('התחל', 'Start') + '</button></div>';
@@ -666,7 +689,7 @@ function nudgeRest(d) {
 }
 function undoLast() {
   const L = rest.last, e = L && findEx(L.ex); if (!e) return;
-  S.ptsSeen = null; for (const f of $$('.pts,.fst')) f.remove();
+  S.ptsSeen = null; for (const f of $$('.pts,.fst')) f.remove(); ptsCtrHide(true);
   clearTimeout(S.slideT); clearRow(e, L.i); clearInterval(rest.iv); rest.on = false; rest.last = null;
   if (S.fbFor === e.id) S.fbFor = null;
   if (S.tab === wkOf(e.id) && S.open !== e.id) openEx(e.id, false);
@@ -743,31 +766,31 @@ function showSummary(s, R) {
   sh.innerHTML = '<div class="sheet-in fn' + (up ? ' lv-up' : '') + '" role="dialog" aria-modal="true" aria-label="' + say('סיכום אימון', 'Workout summary') + '"><canvas class="confetti" id="confetti" aria-hidden="true"></canvas>' +
     '<div class="fn-sc" aria-hidden="true"><i class="fn-glow"></i>' + pic('podium', 'fn-pod') + '<div class="fn-av" id="sumAv">' + avatar(from, {}) + '</div></div>' +
     '<div class="fn-t"><h2 class="fn-h">' + say('כל הכבוד', 'Well done') + (who ? ' <bdi>' + esc(who) + '</bdi>' : '') + '</h2><p class="fn-k">' + wkName(s.w) + say(' הושלם', ' complete') + (s.dl ? say(' · שבוע קל', ' · easy week') : '') + '</p></div>' +
-    '<p class="fn-xp" aria-label="' + nf(y.xp) + say(' נקודות', ' points') + '">' + pic('star', 'fn-star') + '<b id="stXp" dir="ltr">+' + nf(y.xp) + '</b></p>' +
-    '<div class="fn-lv"><b class="lv-badge" id="sumLv">' + say('רמה ', 'Level ') + from + '</b><span class="xpbar"><i id="sumBar" style="width:' + pctOf(R.from) + '%"></i></span><b class="fn-nx" id="sumNx">' + (from + 1) + '</b></div>' +
+    '<p class="fn-xp" aria-label="' + nf(y.xp) + say(' נקודות', ' points') + '">' + PT('fn-star') + '<b id="stXp" dir="ltr">+' + nf(y.xp) + '</b></p>' +
+    '<div class="fn-lv"><b class="fn-now" id="sumLv"><span class="vh">' + say('רמה ', 'Level ') + '</span>' + from + '</b>' + lvBar(pctOf(R.from), 'sumBar') + '<b class="fn-nx" id="sumNx">' + (from + 1) + '</b></div>' +
     (chips.length ? '<ul class="fn-new">' + chips.join('') + '</ul>' : '') + '<div id="sumBox">' + sumBoxHTML(bk) + '</div>' +
     '<ul class="fn-st">' + tile('stSets', y.sets, y.sets === 1 ? say('סט', 'set') : say('סטים', 'sets')) + tile('stMin', mins, mins === 1 ? say('דקה', 'minute') : say('דקות', 'minutes')) +
       (better ? tile('stPct', '+' + pct + '%', say('מהפעם הקודמת', 'on last time')) : y.prs ? tile('stPrs', y.prs, y.prs === 1 ? say('שיא', 'best') : say('שיאים', 'bests')) : '') + '</ul>' +
     '<button class="btn primary big" id="sheetClose" type="button">' + say('המשך', 'Continue') + '</button>' +
-    (up ? '<div class="fn-up" id="sumUp" aria-live="polite"><i class="fn-ray" aria-hidden="true"></i><div class="fn-up-in"><p>' + say('עלית לרמה', 'You reached level') + '</p><div class="fn-bdg">' + pic('badge', '') + '<b>' + R.to.lvl + '</b></div></div></div>' : '') + '</div>';
+    (up ? '<div class="lvup" id="sumUp" aria-live="polite">' + lvUpHTML(R.from.lvl, R.to.lvl) + '</div>' : '') + '</div>';
   sh.hidden = false; const box = $('.sheet-in', sh); box.scrollTop = 0; $('#sheetClose').focus({ preventScroll: true });
   const av = () => $('#sumAv .av'), bar = $('#sumBar'), ranked = up && window.__rank !== false && rankOf(R.to.lvl).i > rankOf(R.from.lvl).i;
   /* what happens, and when. A tap anywhere brings the rest of it at once; the button is there from the first moment */
   const steps = [[reduced ? 0 : 560, () => { sfx('done'); haptic('heavy'); if (av()) av().classList.add('cheer', 'grin'); confetti($('#confetti'), up ? 70 : 50); }],
     [1700, () => { bar.style.width = (up ? 100 : pctOf(R.to)) + '%'; sfx('coin', 4); }]];
   if (up) steps.push([2500, () => {
-    $('#sumAv').innerHTML = avatar(R.to.lvl, { flex: true }); $('#sumLv').textContent = say('רמה ', 'Level ') + R.to.lvl; $('#sumNx').textContent = R.to.lvl + 1;
+    $('#sumAv').innerHTML = avatar(R.to.lvl, { flex: true }); $('#sumLv').innerHTML = '<span class="vh">' + say('רמה ', 'Level ') + '</span>' + R.to.lvl; $('#sumNx').textContent = R.to.lvl + 1;
     bar.style.transition = 'none'; bar.style.width = '0%'; void bar.offsetWidth; bar.style.transition = '';
-    if (ranked) rankReveal(rankOf(R.to.lvl)); else { $('#sumUp').classList.add('on'); sfx('glory'); haptic('pr'); }
-  }], [4700, () => { $('#sumUp').classList.remove('on'); $('#sumUp').classList.add('was'); $('#sumLv').classList.add('pop'); bar.style.width = pctOf(R.to) + '%'; confetti($('#confetti'), 60); }]);
+    if (ranked) rankReveal(rankOf(R.to.lvl)); else lvUpPlay($('#sumUp'));
+  }], [7000, () => { $('#sumUp').classList.remove('on'); $('#sumUp').classList.add('was'); $('#sumLv').classList.add('pop'); bar.style.width = pctOf(R.to) + '%'; confetti($('#confetti'), 60); }]);
   let k = 0, T = 0; const t0 = performance.now();
   const next = () => { if (k >= steps.length) return; T = setTimeout(() => { if (S.sheet !== 'sum' || !bar.isConnected) return; steps[k++][1](); next(); }, reduced ? 0 : Math.max(0, steps[k][0] - (performance.now() - t0))); };
-  runUp($('#stXp'), y.xp, '+', '', 1000, 800); runUp($('#stSets'), y.sets, '', '', 700, up ? 4700 : 1900); runUp($('#stMin'), mins, '', '', 800, up ? 4700 : 1900);
-  if (better) runUp($('#stPct'), pct, '+', '%', 900, up ? 4700 : 1900); else if (y.prs) runUp($('#stPrs'), y.prs, '', '', 700, up ? 4700 : 1900);
+  runUp($('#stXp'), y.xp, '+', '', 1000, 800); runUp($('#stSets'), y.sets, '', '', 700, up ? 7000 : 1900); runUp($('#stMin'), mins, '', '', 800, up ? 7000 : 1900);
+  if (better) runUp($('#stPct'), pct, '+', '%', 900, up ? 7000 : 1900); else if (y.prs) runUp($('#stPrs'), y.prs, '', '', 700, up ? 7000 : 1900);
   next();
   box.addEventListener('click', (ev) => {
     if (ev.target.closest('button') || k >= steps.length) return;
-    clearTimeout(T); box.classList.add('now'); while (k < steps.length) { const i = k++; if (i !== 2 || ranked) steps[i][1](); else { $('#sumUp').classList.add('on'); steps[i][1](); } }
+    clearTimeout(T); box.classList.add('now'); while (k < steps.length) { const i = k++; if (i !== 2 || ranked) steps[i][1](); else { lvUpPlay($('#sumUp')); $('#sumUp').classList.add('flip'); steps[i][1](); } }
   });
 }
 function finishWorkout() {
@@ -985,6 +1008,8 @@ function wireApp() {
   let hold = 0, rep = 0;
   const endHold = () => { clearTimeout(hold); clearInterval(rep); };
   dock.addEventListener('pointerdown', (ev) => {
+    if (ev.target.closest('#dkHit')) S.tapAt = { x: ev.clientX, y: ev.clientY, t: Date.now() };
+    if (rest.on && !ev.target.closest('button')) { restGrab(ev); return; }
     const st = ev.target.closest('.step,.rstep'); if (!st) return;
     /* the press is left to go on to the control (an iPhone ticks only then), and the hand feels each step */
     const d = +st.dataset.d, go = st.classList.contains('rstep') ? stepReps : stepKg; go(d); haptic('select'); endHold();
@@ -1000,7 +1025,7 @@ function wireApp() {
        "Set done", on "Set done" after Continue or Next exercise, on the questions after the last set. It is not meant for them */
     const quick = (t0, ms) => ev.detail !== 0 && Date.now() - (t0 || 0) < (ms || 250);
     /* the rest takes a third of a second to cover the screen: until it has, a tap was aimed at what stood there before */
-    if ((rest.on && id && /^rt/.test(id) && quick(rest.start, mapOk() ? 560 : 340)) || (id === 'dkHit' && quick(S.hitAt)) || ((id === 'dkFinish' || t.closest('[data-fb]')) && quick(S.justDone && S.justDone.t))) return;
+    if ((rest.on && id && /^rt/.test(id) && quick(rest.start, 200)) || (id === 'dkHit' && quick(S.hitAt)) || ((id === 'dkFinish' || t.closest('[data-fb]')) && quick(S.justDone && S.justDone.t))) return;
     const st = t.closest('.step,.rstep'); if (st) { if (ev.detail === 0) (st.classList.contains('rstep') ? stepReps : stepKg)(+st.dataset.d); return; }
     const fbBtn = t.closest('[data-fb]'); if (fbBtn) { onFb(fbBtn.closest('.fbk').dataset.ex, fbBtn.dataset.fb, +fbBtn.dataset.v); return; }
     const pa = t.closest('[data-painask]'); if (pa) { S.fbPain = pa.dataset.painask; renderDock(); return; }
@@ -1011,7 +1036,7 @@ function wireApp() {
     else if (id === 'dkKg') typeKg();
     else if (id === 'dkFinish') finishWorkout();
     else if (id === 'dkWhy') { S.why = !S.why; renderDock(); }
-    else if (id === 'rtSkip') { S.hitAt = Date.now(); stopRest(); }
+    else if (id === 'rtSkip') { S.hitAt = Date.now(); skipRest(); }
     else if (id === 'rtPlus') nudgeRest(15);
     else if (id === 'rtMinus') nudgeRest(-15);
     else if (id === 'rtUndo') undoLast();

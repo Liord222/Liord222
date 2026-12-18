@@ -16,6 +16,8 @@ const flameSVG = () => '<svg class="flame" viewBox="0 0 24 24" aria-hidden="true
 const glyph = (k, cls) => '<svg class="i' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + GLYPH[k] + '</svg>';
 const nf = (n) => Math.round(n).toLocaleString('en-US');
 const pctOf = (L) => Math.max(0, Math.min(100, Math.round((L.into / L.need) * 100)));
+/* the bar of a level: flat purple, and the coin rides its edge */
+const lvBar = (p, id) => '<span class="xpbar lvb"><i' + (id ? ' id="' + id + '"' : '') + ' style="width:' + p + '%">' + PT('knob') + '</i></span>';
 const xpBar = (p, id) => '<span class="xpbar"><i' + (id ? ' id="' + id + '"' : '') + ' style="width:' + p + '%"></i></span>';
 /* the player's character: built at least as far as the experience they came with (see EXP_BASE) */
 const avatar = (lvl, o) => avatarSVG(Object.assign({}, S.cfg.me.look, { wear: S.cfg.me.shop.on }), lvl, Object.assign({ base: EXP_BASE[expNow()] || 0 }, o));
@@ -33,7 +35,9 @@ function renderMe() {
 function playerHTML(P) {
   const me = S.cfg.me;
   return '<button class="player" id="playerBtn" type="button" aria-label="' + say('הפרופיל שלי: רמה ', 'My profile: level ') + P.L.lvl + ', ' + nm(P.rank) + '"><span class="p-ava r' + P.rank.i + '">' + avatar(P.L.lvl, { bust: true }) + '</span>' +
-    '<span class="p-txt">' + (me.name ? '<b>' + say('היי ', 'Hi, ') + '<bdi>' + esc(me.name) + '</bdi></b>' : '') + '<span class="p-rank"><span class="lv-badge">' + say('רמה ', 'Level ') + P.L.lvl + '</span>' + nm(P.rank) + '<span class="p-pts">' + nf(P.L.into) + ' / ' + nf(P.L.need) + say(' נק׳', ' pts') + '</span></span>' + xpBar(pctOf(P.L)) + '</span>' +
+    '<span class="p-txt">' + (me.name ? '<b>' + say('היי ', 'Hi, ') + '<bdi>' + esc(me.name) + '</bdi></b>' : '') + '<span class="p-top"><span class="p-rank"><b>' + nm(P.rank) + '</b><small>' + say('רמה ', 'Level ') + P.L.lvl + '</small></span><span class="p-pts">' + PT() + '<b>' + nf(P.L.into) + '</b></span></span>' +
+      '<span class="p-bar"><b>' + P.L.lvl + '</b>' + lvBar(pctOf(P.L)) + '<b>' + (P.L.lvl + 1) + '</b></span>' +
+      '<span class="p-next">' + say('עוד <b>' + nf(P.L.need - P.L.into) + '</b> נקודות לרמה ' + (P.L.lvl + 1), '<b>' + nf(P.L.need - P.L.into) + '</b> points to level ' + (P.L.lvl + 1)) + '</span></span>' +
     (P.X.days ? '<span class="p-streak" title="' + say('רצף יומי', 'Day streak') + '">' + flameSVG() + '<b>' + P.X.days + '</b></span>' : '') + '</button>';
 }
 /* a coin of the kiosk */
@@ -550,7 +554,24 @@ function chime() {
     });
   } catch (e) { /* no audio here */ }
 }
-function levelUp(lvl) { if (S.sheet === 'sum') { chime(); return; } for (const o of $$('.pts')) o.remove(); toast(pic('star') + '<b>' + say('רמה ', 'Level ') + lvl + '</b>'); $('#toast').classList.add('lvl'); setTimeout(() => $('#toast').classList.remove('lvl'), 2800); chime(); haptic('heavy'); }
+/* a level is reached: a dark screen, the medal of the old level grows into place, turns over to the new one, and the light of the brand
+   fills the screen from it. A tap, or a few seconds, closes it */
+const lvUpHTML = (a, b) => '<div class="wash"></div><div class="edge"></div><h2>' + say('עלית לרמה', 'Level up') + '</h2><div class="lvc"><div class="glow"></div><div class="grow"><div class="persp"><div class="flip medal3d">' +
+  Array.from({ length: 13 }, (_, i) => '<i style="--i:' + (i - 6) + '"></i>').join('') +
+  '<div class="f fr"><svg viewBox="0 0 224 224"><use href="#gmedal"/></svg><b>' + a + '</b><i class="sheen"></i></div><div class="f bk"><svg viewBox="0 0 224 224"><use href="#gmedal"/></svg><b>' + b + '</b><i class="sheen"></i></div></div></div></div></div>';
+function lvUpPlay(el) {
+  el.classList.add('on'); clearTimeout(el._f);
+  el._f = setTimeout(() => { if (!el.isConnected) return; el.classList.add('flip'); haptic('heavy'); sfx('glory'); }, reduced ? 0 : 1800);
+}
+function lvUpShow(lvl) {
+  goldDefs(); let el = document.getElementById('lvUp'); if (el) el.remove();
+  document.body.insertAdjacentHTML('beforeend', '<div class="lvup lvfix" id="lvUp" role="dialog" aria-label="' + say('עלית לרמה ', 'Level up: ') + lvl + '">' + lvUpHTML(lvl - 1, lvl) + '</div>');
+  el = document.getElementById('lvUp'); void el.offsetWidth; lvUpPlay(el);
+  const shut = () => { clearTimeout(el._c); el.classList.remove('on'); setTimeout(() => el.remove(), 300); };
+  el.addEventListener('click', () => { if (el.classList.contains('flip')) shut(); });
+  el._c = setTimeout(shut, reduced ? 2600 : 4800);
+}
+function levelUp(lvl) { if (S.sheet === 'sum') { chime(); return; } for (const o of $$('.pts')) o.remove(); if (window.__lvup !== false) lvUpShow(lvl); chime(); }
 /* call after a change that may have earned points, with the level from before it */
 function bump(lv0) { if (lv0 && S.lvl > lv0) levelUp(S.lvl); }
 /* paper confetti over a sheet: a short burst that falls and stops by itself */

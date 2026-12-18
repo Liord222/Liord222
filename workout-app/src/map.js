@@ -5,8 +5,25 @@ const MAP = { w: null, key: '', run: 0, on: '' };
 const mapOk = () => window.__map !== false && !!$('#map');
 /* the points of this workout so far: the number on the pill at the top */
 const ptsNow = () => { const s = live(S.tab); return s ? tally(Object.assign({}, s, { end: 0 })).xp : 0; };
-const ptsPill = () => '<span class="xpp" role="img" aria-label="' + say('הנקודות של האימון', 'Points of this workout') + '">' + pic('star', 'xpp-i') + '<b>' + nf(S.ptsSeen != null ? S.ptsSeen : ptsNow()) + '</b></span>';
-const ptsPaint = (n) => { for (const b of $$('.xpp b')) b.textContent = nf(n); };
+/* a point is a gold coin with a star struck in it; a level is a purple shield with a gold rim */
+/* the gold coin and the face of the level medal, drawn once and used everywhere (the design handed over on 18 Dec 2026) */
+const GOLD_DEFS = '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>' +
+  '<radialGradient id="gcoinF" cx="0.34" cy="0.28" r="0.977"><stop offset="0" stop-color="#FFF0A8"/><stop offset="0.44" stop-color="#FFC93C"/><stop offset="1" stop-color="#F0A800"/></radialGradient>' +
+  '<symbol id="gcoin" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="url(#gcoinF)"/><circle cx="50" cy="50" r="44.75" fill="none" stroke="#E09B00" stroke-width="10.5"/><circle cx="50" cy="50" r="45.75" fill="none" stroke="#F5B71E" stroke-width="8.5"/>' +
+  '<path transform="translate(25 25) scale(2.08333)" d="M12 2.8l2.7 5.8 6.3.8-4.65 4.35 1.2 6.25L12 16.9 6.45 20l1.2-6.25L3 9.4l6.3-.8z" fill="#C28100" stroke="#C28100" stroke-width="1.7" stroke-linejoin="round"/></symbol>' +
+  '<radialGradient id="gmedalF" cx="0.34" cy="0.28" r="0.977"><stop offset="0" stop-color="#9D80F7"/><stop offset="0.52" stop-color="#6D3FE0"/><stop offset="1" stop-color="#5A2FD0"/></radialGradient>' +
+  '<symbol id="gmedal" viewBox="0 0 224 224"><circle cx="112" cy="112" r="112" fill="url(#gmedalF)"/><circle cx="112" cy="112" r="98.5" fill="none" stroke="#E5A100" stroke-width="27"/><circle cx="112" cy="112" r="100" fill="none" stroke="#F9BD27" stroke-width="24"/></symbol></defs></svg>';
+const goldDefs = () => { if (!document.getElementById('gcoin')) document.body.insertAdjacentHTML('afterbegin', GOLD_DEFS); };
+const PT = (c) => { goldDefs(); return '<span class="ptc' + (c ? ' ' + c : '') + '" aria-hidden="true"><svg viewBox="0 0 100 100"><use href="#gcoin"/></svg></span>'; };
+/* the counter of the points of this workout: hidden, it pops in at the top when points come, takes the coins, and goes */
+function ptsCtr() {
+  let c = document.getElementById('ptsCtr');
+  if (!c) { document.body.insertAdjacentHTML('beforeend', '<div class="pctr" id="ptsCtr" aria-hidden="true"><div class="pod">' + PT() + '<b class="cnt">0</b></div></div>'); c = document.getElementById('ptsCtr'); }
+  return c;
+}
+function ptsCtrHide(now) { const c = document.getElementById('ptsCtr'); if (!c) return; clearTimeout(c._t); if (now) c.classList.add('cut'); c.classList.remove('on'); if (now) { void c.offsetWidth; c.classList.remove('cut'); } }
+const ptsPill = () => '<span class="xpp" role="img" aria-label="' + say('הנקודות של האימון', 'Points of this workout') + '">' + PT('xpp-i') + '<b>' + nf(S.ptsSeen != null ? S.ptsSeen : ptsNow()) + '</b></span>';
+const ptsPaint = (n) => { for (const b of $$('.xpp b,#ptsCtr .cnt')) b.textContent = nf(n); };
 const mapDone = (list) => { const s = live(S.tab); return list.map((e) => (s ? Math.min(e.sets, doneCount(s, e)) : 0)); };
 function mapMake() {
   const box = $('#mapW'), s = live(S.tab), list = exList(S.tab, s), T = worldAt(s && hasDone(s) ? s.ts : Date.now());

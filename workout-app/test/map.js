@@ -41,11 +41,11 @@ async function drive(p, stop, seen) {
     /* the first set: the map, the points, and the set taken back */
     await p.click('#xiGo'); await p.waitForTimeout(500); const x0 = await p.evaluate(() => MAP.w && [Math.round(MAP.w.ax), Math.round(MAP.w.ay)]);
     await p.click('#dkHit'); await p.waitForTimeout(4400);
-    const r1 = await p.evaluate(() => ({ map: document.querySelector('#map').className, pts: document.querySelector('#dock .xpp b').textContent, on: document.querySelectorAll('#mapW .w-s.cur .w-l.on').length, at: [Math.round(MAP.w.ax), Math.round(MAP.w.ay)], txt: document.querySelector('#dock').innerText.replace(/\s+/g, ' ').trim() }));
-    check(T + 'a set done returns to the map: one more light on the station, the points counted at the top, and no line about sets', /on/.test(r1.map) && /rest/.test(r1.map) && r1.pts === '100' && r1.on === 1 && !/סט|נרשם|אחרי/.test(r1.txt), r1);
+    const r1 = await p.evaluate(() => ({ water: !!document.querySelector('#rtWater'), pts: document.querySelector('#ptsCtr .cnt').textContent, ctr: !!document.querySelector('#ptsCtr.on'), txt: document.querySelector('#dock').innerText.replace(/\s+/g, ' ').trim() }));
+    check(T + 'a set done opens the rest on the water: the points were counted at the top, the counter has gone again, and no line about sets', r1.water && r1.pts === '100' && !r1.ctr && !/סט|נרשם|אחרי/.test(r1.txt), r1);
     await p.click('#rtUndo'); await p.waitForTimeout(900);
-    const u1 = await p.evaluate(() => ({ done: doneCount(live(S.tab), exList(S.tab, live(S.tab))[0]), xp: meNow().T.xp, hidden: document.querySelector('#map').hidden, pts: document.querySelector('#wkBar .xpp b').textContent }));
-    check(T + 'the arrow takes the set back, with its points, and returns to the exercise', u1.done === 0 && u1.xp === 0 && u1.hidden && u1.pts === '0', u1);
+    const u1 = await p.evaluate(() => ({ done: doneCount(live(S.tab), exList(S.tab, live(S.tab))[0]), xp: meNow().T.xp, hidden: document.querySelector('#map').hidden, ctr: !!document.querySelector('#ptsCtr.on') }));
+    check(T + 'the arrow takes the set back, with its points, and returns to the exercise', u1.done === 0 && u1.xp === 0 && u1.hidden && !u1.ctr, u1);
     /* on to the end */
     let last = null; const spots = new Set();
     const end = await drive(p, (s) => s.map === 'crest' && s.fin, async (s) => {

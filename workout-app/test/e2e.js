@@ -162,7 +162,7 @@ const skip = async (pg) => { await pg.waitForTimeout(400); await pg.click('#rtSk
     check('"start" lets it go', await x.evaluate(() => document.querySelector('#exIntro').hidden), 'start');
     /* every set of the first exercise, and the rest after the last one skipped: the next one comes in the same way */
     const firstDone = () => x.evaluate(() => firstUndone(live(S.tab), exList(S.tab, live(S.tab))[0]) < 0), resting = () => x.evaluate(() => rest.on);
-    for (let k = 0; k < 8 && !(await firstDone()); k++) { if (await resting()) { await x.click('#rtSkip'); await x.waitForTimeout(250); } await x.click('#dkHit'); await x.waitForTimeout(350); }
+    for (let k = 0; k < 8 && !(await firstDone()); k++) { if (await resting()) { await x.click('#rtSkip'); await x.waitForTimeout(250); } await x.click('#dkHit'); await x.waitForTimeout(520); }
     check('no such screen between the sets of one exercise', await x.evaluate(() => document.querySelector('#exIntro').hidden), 'between sets');
     await x.click('#rtSkip'); await x.waitForTimeout(500);
     const i1 = await seen();
@@ -463,30 +463,28 @@ const skip = async (pg) => { await pg.waitForTimeout(400); await pg.click('#rtSk
   /* what the hand and the ear get: the shell's touch hook records each kind */
   await p.evaluate(() => { window.__felt = []; });
   await reps(p, 8); await p.evaluate(() => { window.__felt = []; }); await p.click('#dkHit'); await p.waitForTimeout(260);
-  const fly = await p.evaluate(() => { const f = document.querySelector('.pts b'); return f ? f.textContent : ''; });
+  const fly = await p.evaluate(() => (document.querySelector('#ptsCtr.on') ? 'on' : '') + ':' + document.querySelectorAll('.fst').length + ':' + document.querySelectorAll('.pts').length);
   await p.waitForTimeout(240);
-  check('logging a set is felt as a success and heard as one soft sound, and its points pop in', (await p.evaluate(() => window.__felt.join() + '|' + window.__heard.join())) === (process.env.HX === '1' ? '|set' : 'success|set') && fly === '+100' && !!(await p.$('.ex.open .setp.pop[data-i="0"]')), [await p.evaluate(() => window.__felt.join() + '|' + window.__heard.join()), fly]);
+  check('logging a set is felt as a success and heard as one soft sound, and the counter of points pops in at the top with five coins on their way and nothing in the middle of the screen', (await p.evaluate(() => window.__felt.join() + '|' + window.__heard.join())) === (process.env.HX === '1' ? '|set' : 'success|set') && /^on:[1-5]:0$/.test(fly) && !!(await p.$('.ex.open .setp.pop[data-i="0"]')), [await p.evaluate(() => window.__felt.join() + '|' + window.__heard.join()), fly]);
   await p.waitForTimeout(700);
-  check('(the points stay long enough to be read, and nothing counts sets in a row)', !!(await p.$('.pts')) && !/ברצף/.test(await txt('.pts')), 'points');
+  check('(the counter has the hundred points of the set, a coin at a time, and stays long enough to be read)', (await p.evaluate(() => (document.querySelector('#ptsCtr.on') ? 'on' : '') + ':' + document.querySelector('#ptsCtr .cnt').textContent + ':' + document.querySelectorAll('.fst').length)) === 'on:100:0', await p.evaluate(() => document.querySelector('#ptsCtr').outerHTML));
   await p.evaluate(() => { delete window.gymiHaptic; });
   check('one tap logs the set and starts rest', (await p.evaluate(() => rest.on && document.querySelector('.ex.open .setp[data-i="0"]').innerText.replace(/\s+/g, ' ').trim())) === '60×8', await txt('.ex.open .sets'));
   check('a logged set earns 100 points, and the rest shows the set, not a tally', !(await p.$('#dock .xp-tag')) && (await p.evaluate(() => meNow().T.xp)) === 100, await txt('#dock'));
-  const restUI = await p.evaluate(() => { const d = document.querySelector('#dock'), r = d.getBoundingClientRect(), ring = document.querySelector('.rt-ring').getBoundingClientRect(), go = document.querySelector('#rtSkip').getBoundingClientRect(); return { full: r.top === 0 && Math.round(r.height) === innerHeight && Math.round(r.width) === innerWidth, side: ring.left + ring.width / 2 > innerWidth * .7 && ring.right <= innerWidth && ring.top > 60 && ring.bottom < go.top, small: ring.width < 110, pts: !!document.querySelector('#dock .xpp'), time: /^\d:\d\d$/.test(document.querySelector('#rtTime').textContent), word: getComputedStyle(document.querySelector('#rtWord')).opacity === '0' ? '' : 'shown', foot: Math.round(innerHeight - go.bottom) < 40, undo: document.querySelector('#rtUndo').getAttribute('aria-label'), btns: d.querySelectorAll('button').length, undoTxt: document.querySelector('#rtUndo').innerText.trim() }; });
-  check('the rest takes the whole screen: a small clock at the side, the way on at the foot, the points at the top, and an arrow that takes the set back', restUI.full && restUI.side && restUI.small && restUI.pts && restUI.time && restUI.word === '' && restUI.foot && restUI.undo === 'ביטול הסט שנרשם' && restUI.undoTxt === '' && restUI.btns === 4, restUI);
+  const restUI = await p.evaluate(() => { const d = document.querySelector('#dock'), r = d.getBoundingClientRect(), tm = document.querySelector('#rtTime').getBoundingClientRect(), wa = document.querySelector('#rtWater svg:last-child').getBoundingClientRect(), go = document.querySelector('#rtSkip').getBoundingClientRect(); return { full: r.top === 0 && Math.round(r.height) === innerHeight && Math.round(r.width) === innerWidth, floats: tm.bottom <= wa.top + 20 + 2 && tm.bottom > wa.top - 40, pts: !!document.querySelector('#dock .xpp'), time: /^\d:\d\d$/.test(document.querySelector('#rtTime').textContent), word: document.querySelector('#rtWord').textContent, skip: document.querySelector('#rtSkip').textContent, foot: Math.round(innerHeight - go.bottom) <= 40, undo: document.querySelector('#rtUndo').getAttribute('aria-label'), btns: d.querySelectorAll('button').length, undoTxt: document.querySelector('#rtUndo').innerText.trim() }; });
+  check('the rest takes the whole screen: the time floats on the water, "skip" at the foot, no points on it, and an arrow that takes the set back', restUI.full && restUI.floats && !restUI.pts && restUI.time && restUI.word === 'מנוחה' && restUI.skip === 'דלג' && restUI.foot && restUI.undo === 'ביטול הסט שנרשם' && restUI.undoTxt === '' && restUI.btns === 2, restUI);
   {
-    const ring = () => p.evaluate(() => ({ off: +document.querySelector('#rtFill').style.strokeDashoffset, max: rest.max, min: rest.min, scale: rest.scale, cls: document.querySelector('#dock').className, word: document.querySelector('#rtWord').textContent }));
-    const r0 = await ring(); await p.click('#rtMinus'); await p.waitForTimeout(160); const r1 = await ring();
-    check('the ring is a real clock: fifteen seconds less move its hand by fifteen seconds of the face, at once', Math.abs((r1.off - r0.off) - (15 / r0.scale) * 100) < 1 && r1.scale === r0.scale && r1.max === r0.max - 15, [r0, r1]);
-    await p.click('#rtPlus'); await p.waitForTimeout(160); const r2 = await ring();
-    check('and fifteen more bring it back, with the rest as long as it was', Math.abs(r2.off - r0.off) < 1 && r2.max === r0.max && r2.min === r0.min, [r0, r2]);
-    const keep = await p.evaluate(() => { const k = { start: rest.start, max: rest.max, min: rest.min, scale: rest.scale }; rest.start = Date.now() - (rest.max + 1) * 1000; tickRest(); return k; });
-    const up = await ring(); await p.click('#rtPlus'); await p.waitForTimeout(160); const again = await ring();
-    check('when the time is up the screen says go in green, and more rest takes it back: fifteen seconds on the clock are the yellow "get ready"', up.cls.includes('go') && up.word === 'קדימה' && !again.cls.includes('go') && again.cls.includes('ready') && again.word === 'תתכונן' && Math.abs((100 - again.off) - (15 / again.scale) * 100) < 1.2, [up, again]);
-    await p.click('#rtPlus'); await p.click('#rtPlus'); await p.waitForTimeout(160); const plain = await ring();
-    check('with more than half a minute on the clock it is plain rest again', !plain.cls.includes('ready') && !plain.cls.includes('go') && plain.word === 'מנוחה', plain);
-    for (let k = 0; k < 14; k++) await p.click('#rtPlus');
-    check('and no tapping leaves more than three minutes on the clock', (await p.evaluate(() => rest.max - (Date.now() - rest.start) / 1000)) <= 180.5, await p.evaluate(() => rest.max));
-    await p.evaluate((k) => { Object.assign(rest, k, { minHit: false, ended: 0 }); tickRest(); }, keep);
+    const water = () => p.evaluate(() => ({ y: document.querySelector('#rtWater svg:last-child').getBoundingClientRect().top + 20 * (document.querySelector('#rtWater svg:last-child').getBoundingClientRect().height / 920), left: restLeft(), face: rest.face, cls: document.querySelector('#dock').className, t: document.querySelector('#rtTime').textContent, btn: document.querySelector('#rtSkip').textContent }));
+    const keep = await p.evaluate(() => ({ start: rest.start, max: rest.max, min: rest.min, scale: rest.scale }));
+    const r0 = await water(); const box = await p.evaluate(() => { const r = document.querySelector('#rtTime').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, innerHeight]; });
+    await p.mouse.move(box[0], box[1]); await p.mouse.down(); await p.mouse.move(box[0], box[1] + 110, { steps: 5 }); await p.waitForTimeout(700); const held = await water(); await p.mouse.up(); await p.waitForTimeout(120); const r1 = await water();
+    const span = Math.max(120, box[2] - 412);
+    check('the water is the clock: a finger that pulls it down takes off the time of that distance, the water follows the finger, and the time waits while it is held', Math.abs((r0.left - r1.left) - (110 * r0.face) / span) < 2.5 && Math.abs((r1.y - r0.y) - 110) < 6 && Math.abs(held.left - r1.left) < 0.3, [r0, held, r1]);
+    await p.mouse.move(box[0], box[1] + 110); await p.mouse.down(); await p.mouse.move(box[0], 2, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(120); const top = await water();
+    check('and no pulling leaves more than three minutes on the clock', top.left <= 180.5 && top.left <= top.face + 0.5, top);
+    await p.evaluate(() => { window.__drain = true; }); await p.evaluate(() => skipRest()); await p.waitForTimeout(2200); const gone = await water();
+    check('"skip" empties the water, and then the screen says go and the button is the way to the next set', gone.cls.includes('go') && gone.t === 'קדימה' && gone.btn === 'לסט הבא' && gone.left === 0 && (await p.evaluate(() => rest.on)), gone);
+    await p.evaluate((k) => { window.__drain = false; Object.assign(rest, k, { minHit: false, ended: 0, hold: null, drain: null }); renderDock(); tickRest(); }, keep);
   }
   check('the first set starts the workout and moves the bar', (await p.evaluate(() => !!live(0))) && (await p.evaluate(() => document.querySelector('#wkBar .bar i').style.width)) === '5%', await p.getAttribute('#wkBar .bar', 'aria-label'));
   await skip(p); await p.waitForTimeout(200);
@@ -747,14 +745,14 @@ const skip = async (pg) => { await pg.waitForTimeout(400); await pg.click('#rtSk
   const cB = sess().find((x) => !x.end);
   check('one tap on the check logs exactly the target', !!cB && cB.sets.ua1[0].kg === 62.5 && cB.sets.ua1[0].reps === 9 && cB.sets.ua1[0].tk === 62.5 && cB.sets.ua1[0].tr === 9 && cB.wk === 2 && cB.rir === 2, cB && cB.sets.ua1);
   check('live sync back to the first device', !!(await p.$('.wk-segs i.live')) && (await cur(p)).endsWith('באמצע'), await cur(p));
-  check('a personal best is worth 300 more, and the points show only the number', !!(await q.$('.pts.pr')) && !(await t2('.pts')).includes('שיא חדש') && (await t2('.pts b')) === '+400' && (await q.evaluate(() => meNow().T.xp)) === 1900, await t2('.pts'));
+  check('a personal best is worth 300 more, and the points go to the counter with no words', !(await q.$('.pts')) && !!(await q.$('#ptsCtr')) && (await q.evaluate(() => meNow().T.xp)) === 1900, await q.evaluate(() => meNow().T.xp));
   await skip(q); await q.waitForTimeout(100);
-  await fillAll(q); await q.waitForTimeout(400);
+  await q.evaluate(() => { window.__lvup = true; }); await fillAll(q); await q.waitForTimeout(400);
   check('"log the rest at target" fills the remaining sets', (await q.evaluate(() => doneCount(live(0), findEx('ua1')))) === 3, await q.evaluate(() => doneCount(live(0), findEx('ua1'))));
-  check('crossing 2,000 points is a level-up, and it is said', (await q.evaluate(() => [meNow().T.xp, S.lvl, document.querySelector('#toast').hidden].join())) === '2100,2,false' && (await t2('#toast')) === 'רמה 2', [await q.evaluate(() => meNow().T.xp), await t2('#toast')]);
+  check('crossing 2,000 points is a level-up, and it is said', (await q.evaluate(() => { const l = document.querySelector('#lvUp'), r = [meNow().T.xp, S.lvl, l && l.querySelector('h2').textContent, l && l.querySelector('.fr b').textContent + '>' + l.querySelector('.bk b').textContent].join(); if (l) l.remove(); window.__lvup = false; return r; })) === '2100,2,עלית לרמה,1>2', await q.evaluate(() => meNow().T.xp));
   check('a finished exercise asks nothing', !(await q.$('.fb-dock')) && !(await q.$('#dock [data-fb]')), await t2('#dock'));
   await p.waitForTimeout(400);
-  check('the first device follows the level without a fanfare of its own', (await p.evaluate(() => [S.lvl, document.querySelector('#toast').hidden].join())) === '2,true', await p.evaluate(() => S.lvl));
+  check('the first device follows the level without a fanfare of its own', (await p.evaluate(() => [S.lvl, !document.querySelector('#lvUp')].join())) === '2,true', await p.evaluate(() => S.lvl));
   await shot('g3-feedback', q);
   await q.waitForTimeout(1400);
   const fbB = (sess().find((x) => !x.end) || {}).fb;
@@ -871,8 +869,8 @@ const skip = async (pg) => { await pg.waitForTimeout(400); await pg.click('#rtSk
 
   // ---------- history-driven checks on the first device: seed a past Lower A, then train it ----------
   await finish(q); await q.waitForTimeout(1300); await shot('g5b-levelup', q);
-  await q.waitForTimeout(5600);
-  check('the summary celebrates the level that was reached in this workout: the bar runs out, the screen says it, and the bar starts again', /^\+[\d,]+$/.test(await t2('#stXp')) && /^\+\d+(\.\d)?%$/.test(await t2('#stPct')) && (await t2('.fn-st')).includes('מהפעם הקודמת') && (await q.evaluate(() => { const s = sorted().find((x) => x.end); return tally(s).xp; })) === 1600 && (await q.evaluate(() => document.querySelector('#sumUp').textContent)) === 'עלית לרמה2' && (await q.evaluate(() => /\b(on|was)\b/.test(document.querySelector('#sumUp').className))) && (await t2('#sheet .fn-lv')).replace(/\s+/g, ' ').trim() === 'רמה 2 3' && !!(await q.$('#sumAv .av.flex')) && (await q.evaluate(() => document.querySelector('#sumBar').style.width)) === '46%', await t2('#sheet'));
+  await q.waitForTimeout(8600);
+  check('the summary celebrates the level that was reached in this workout: the bar runs out, the screen says it, and the bar starts again', /^\+[\d,]+$/.test(await t2('#stXp')) && /^\+\d+(\.\d)?%$/.test(await t2('#stPct')) && (await t2('.fn-st')).includes('מהפעם הקודמת') && (await q.evaluate(() => { const s = sorted().find((x) => x.end); return tally(s).xp; })) === 1600 && (await q.evaluate(() => document.querySelector('#sumUp').textContent)) === 'עלית לרמה12' && (await q.evaluate(() => /\b(on|was)\b/.test(document.querySelector('#sumUp').className))) && (await t2('#sheet .fn-lv')).replace(/\s+/g, ' ').trim() === 'רמה 2 3' && !!(await q.$('#sumAv .av.flex')) && (await q.evaluate(() => document.querySelector('#sumBar').style.width)) === '46%', await t2('#sheet'));
   await q.click('#sheetClose'); await q.waitForTimeout(1200);
   await p.evaluate(() => {
     const day = 864e5, t0 = Date.now() - 4 * day, R = (kg, reps) => ({ kg, reps, done: true, t: t0 + 1000, tk: kg, tr: reps });

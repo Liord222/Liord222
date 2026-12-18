@@ -91,7 +91,7 @@ const adv = async (pg) => { if (await pg.$('#msAdv[aria-expanded="false"]')) { a
   const T = (pg) => (sel) => pg.evaluate((s) => (document.querySelector(s) || { innerText: '' }).innerText.replace(/\n/g, ' ').replace(/\u00A0/g, ' '), sel);
   const txt = T(p), shot = (n, pg) => snap(pg || p, n);
   /* the stop on the week's path that is next or running: its spoken label carries the full workout name and its state */
-  const cur = (pg) => pg.getAttribute('.tab[aria-current="true"]', 'aria-label');
+  const cur = (pg) => pg.evaluate(() => { const nu = nextUp(), w = nu.live >= 0 ? nu.live : nu.next, x = weekModel(nu).items.find((i) => i.i === w); return x && x.label; });
   /* the workout screen shows one exercise: the list of all of them is a sheet, and so is finishing early */
   const list = async (pg) => { await pg.click('#listBtn'); await pg.waitForTimeout(250); };
   const go = async (pg, id) => { await list(pg); await pg.click('#allList .ex[data-id="' + id + '"] .ex-head'); await pg.waitForTimeout(350); };
@@ -412,7 +412,7 @@ const skip = async (pg) => { await pg.waitForTimeout(400); await pg.click('#rtSk
   check('opens on today, with the next workout and the week', (await p.evaluate(() => S.view)) === 'home' && (await txt('#home .next')).includes('האימון הבא') && (await txt('#home .next')).includes('אימון 1') && (await cur(p)) === 'אימון 1, הבא', [await txt('#home'), await cur(p)]);
   check('the whole page is in Hebrew: no English workout or exercise names on screen', !/Upper|Lower|Press|Curl|Squat|Row/.test(await txt('#home')) && !/[A-Za-z]{4,}/.test((await p.evaluate(() => [...document.querySelectorAll('.ex-name')].map((x) => x.textContent).join(' ')))), await txt('#home'));
   check('a new player starts at level 1 with nothing earned', (await txt('#playerBtn')).includes('רמה 1') && (await txt('#playerBtn')).includes('טירון') && (await p.evaluate(() => meNow().T.xp)) === 0, await txt('#playerBtn'));
-  check('the next workout shows what it is worth', (await txt('#home .next .xp-tag')) === '+3,100', await txt('#home .next'));
+  check('the next workout shows what it is worth', (await txt('#home .next .xp-tag')) === '+3,100 נקודות', await txt('#home .next'));
   await shot('g0-home');
   await p.click('#homeGo'); await p.waitForTimeout(600);
   const tgate = await p.evaluate(() => ({ on: document.querySelector('#app').classList.contains('pre-on'), title: (document.querySelector('#pre h2') || {}).textContent, typed: !!document.querySelector('#pre .tq-pick'), opts: [...document.querySelectorAll('#pre .tq-v')].map((x) => +x.dataset.v).join(), info: timeInfo(0), go: (document.querySelector('#tqGo') || {}).textContent, tiles: [...document.querySelectorAll('#pre [data-time]')].map((x) => x.dataset.time + ':' + x.innerText.replace(/\s+/g, ' ').trim()).join('|'), dock: getComputedStyle(document.querySelector('#dock')).display, list: exList(0).length, fits: document.documentElement.scrollHeight <= innerHeight }));
@@ -421,7 +421,7 @@ const skip = async (pg) => { await pg.waitForTimeout(400); await pg.click('#rtSk
   const cut45 = await p.evaluate(() => ({ n: exList(0).length, ids: exList(0).map((e) => e.id).join(), plan: exList(0, null, true).length, mins: minsOf(exList(0), 0), on: document.querySelector('#app').classList.contains('pre-on'), sub: document.querySelector('#wkTitle .sub').textContent, live: !!live(0), kept: JSON.parse(localStorage.getItem('ul4:v1')).day[0].min }));
   check('a shorter day keeps the lifts that open the workout and drops its end, for today only: the plan keeps every exercise', cut45.n === 6 && cut45.ids === 'ua1,ua2,ua3,ua4,ua5,ua6' && cut45.plan === 8 && cut45.mins <= 45 && !cut45.on && cut45.sub === 'תרגיל 1 מתוך 6' && !cut45.live && cut45.kept === 45, cut45);
   await p.click('#backBtn'); await p.waitForTimeout(300);
-  check('the home card tells of the shorter day', (await txt('#home .next .meta')) === '6 תרגילים · 45 דק׳' && (await txt('#home .next .xp-tag')) === '+2,600', await txt('#home .next'));
+  check('the home card tells of the shorter day', (await txt('#home .next .meta span')) === '6 תרגילים · 45 דק׳' && (await txt('#home .next .xp-tag')) === '+2,600 נקודות', await txt('#home .next'));
   await p.click('#homeGo'); await p.waitForTimeout(450);
   check('the question is not asked twice', !(await p.$('#pre .tq')) && !!(await p.$('#dkHit')), await txt('#pre'));
   await list(p); const noAsk = !(await p.$('#timeAgain')); await p.click('#sheet [data-close]'); await p.evaluate(() => { S.timeAsk = 0; S.day = {}; renderAll(); }); await p.waitForTimeout(500);
@@ -711,7 +711,7 @@ const skip = async (pg) => { await pg.waitForTimeout(400); await pg.click('#rtSk
   await tab(p, 'profile'); await shot('g1b-history');
   await p.click('#history [data-edit]'); await p.waitForTimeout(250);
   await p.click('#edReopen'); await p.waitForTimeout(500);
-  check('reopen continues the same workout', !!(await p.$('.tab.live')) && (await tally2(p)) === '5/21' && !!(await p.$('#dkHit')) && (await p.evaluate(() => S.view)) === 'workout' && (await p.evaluate(() => meNow().T.xp)) === 500, [await cur(p), await tally2(p)]);
+  check('reopen continues the same workout', !!(await p.$('.wk-segs i.live')) && (await tally2(p)) === '5/21' && !!(await p.$('#dkHit')) && (await p.evaluate(() => S.view)) === 'workout' && (await p.evaluate(() => meNow().T.xp)) === 500, [await cur(p), await tally2(p)]);
   await finish(p); await p.waitForTimeout(400); await p.click('#sheetClose'); await p.waitForTimeout(1200);
   check('still one workout in the cloud after reopen', sess().length === 1 && sess()[0].end > 0, Object.keys(cloud));
   check('nothing was deleted from the cloud, and the sample workout of the tour never reached it', !(await p.evaluate(() => window.__deleted)), 'deleted');
@@ -746,7 +746,7 @@ const skip = async (pg) => { await pg.waitForTimeout(400); await pg.click('#rtSk
   await q.click('#dkHit'); await q.waitForTimeout(1500);
   const cB = sess().find((x) => !x.end);
   check('one tap on the check logs exactly the target', !!cB && cB.sets.ua1[0].kg === 62.5 && cB.sets.ua1[0].reps === 9 && cB.sets.ua1[0].tk === 62.5 && cB.sets.ua1[0].tr === 9 && cB.wk === 2 && cB.rir === 2, cB && cB.sets.ua1);
-  check('live sync back to the first device', !!(await p.$('.tab.live')) && (await cur(p)).endsWith('באמצע'), await cur(p));
+  check('live sync back to the first device', !!(await p.$('.wk-segs i.live')) && (await cur(p)).endsWith('באמצע'), await cur(p));
   check('a personal best is worth 300 more, and the points show only the number', !!(await q.$('.pts.pr')) && !(await t2('.pts')).includes('שיא חדש') && (await t2('.pts b')) === '+400' && (await q.evaluate(() => meNow().T.xp)) === 1900, await t2('.pts'));
   await skip(q); await q.waitForTimeout(100);
   await fillAll(q); await q.waitForTimeout(400);

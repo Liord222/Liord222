@@ -186,7 +186,7 @@ const adv = async (pg) => { if (await pg.$('#msAdv[aria-expanded="false"]')) { a
   check('every workout keeps at least four exercises', beg.n.every((n) => n >= 4), [beg.mins, beg.n]);
   check('what was offered is what was made: the same number of exercises and minutes for each workout', off6.mins.join('|').replace(/min ?/g, 'min ') === beg.n.map((n, k) => beg.mins[k] + ' min ' + n + ' exercises').join('|'), [off6.mins, beg.n, beg.mins]);
   check('and to the goal: for fitness the first lift goes a step up, with a shorter rest', beg.first === '8–12 90-135', beg.first);
-  check('the workout card tells the truth about it', beg.card.includes(beg.n[0] + ' exercises') && beg.card.includes(beg.mins[0] + ' min') && beg.tag === '+' + (beg.n[0] * 200 + 1000).toLocaleString('en-US'), [beg.card, beg.tag]);
+  check('the workout card tells the truth about it', beg.card.includes(beg.n[0] + ' exercises') && beg.card.includes(beg.mins[0] + ' min') && beg.tag === '+' + (beg.n[0] * 200 + 1000).toLocaleString('en-US') + ' pts', [beg.card, beg.tag]);
   /* the next visit starts from what this one kept (a new copy with the same storage: a reload right after a save can come too early for the test browser) */
   const keptEn = JSON.parse(await p.evaluate(() => localStorage.getItem('ul4:v1')));
   await p.context().close();
@@ -624,17 +624,18 @@ const adv = async (pg) => { if (await pg.$('#msAdv[aria-expanded="false"]')) { a
     const t0 = Date.now() - 6 * 864e5;
     const mk = (id, w, d, ex) => ({ id, v: 3, w, ts: t0 + d * 864e5, end: t0 + d * 864e5 + 3600e3, upd: t0 + d * 864e5 + 3600e3, ft: t0 + d * 864e5, m: 'm1', wk: 1, dl: 0, rir: 3, n: {}, mv: {}, sore: {}, cut: {}, fb: {}, sets: { [ex]: [{ kg: 40, reps: 8, done: true, t: t0 + d * 864e5 + 600e3 }] } });
     const p = await open(b, { sound: false, dirty: [], gone: [], sessions: { o1: mk('o1', 0, 0, 'ua1') }, cfg: { upd: 3, weeks: 5, meso: { id: 'm1', n: 1, start: t0, early: 0, asked: '' }, me: { ob: 1, name: 'נועה', made: 5, tour: 1, days: 3, pin: 'a'.repeat(64) } } }), txt = T(p);
-    const rows = () => p.evaluate(() => [...document.querySelectorAll('#tabs .tab')].map((x) => x.querySelector('b').textContent + ':' + x.className.split(' ').slice(-1)[0]));
+    const rows = () => p.evaluate(() => [...document.querySelectorAll('.wk-segs i')].map((x, k) => wkName(week()[k]) + ':' + x.className));
     const add = (list) => p.evaluate((list) => { for (const x of list) { S.sessions[x.id] = x; touch(x); } S.touched = false; S.tab = nextUp().next; renderAll(); }, list);
     const st = await p.evaluate(() => ({ lock: !!document.querySelector('#lock'), pin: S.cfg.me.pin, days: S.cfg.me.days, week: week().join() }));
     check('a code from an older version is let go, and there is no door', !st.lock && st.pin === undefined, JSON.stringify(st));
-    check('three days a week: three whole-body workouts, each with a name of its own and what it trains', st.days === 3 && st.week === '4,5,6' && (await rows()).join() === 'אימון 1:next,אימון 2:todo,אימון 3:todo' && (await txt('#tabs')).includes('כל הגוף'), JSON.stringify(await rows()));
+    check('three days a week: three whole-body workouts, each with a name of its own and what it trains', st.days === 3 && st.week === '4,5,6' && (await rows()).join() === 'אימון 1:next,אימון 2:todo,אימון 3:todo' && (await txt('#home')).includes('כל הגוף') && (await p.$$('#tabs .tab')).length === 2, JSON.stringify(await rows()));
     check('a workout from before the days changed, no longer in the week, is called by what it trains', (await p.evaluate(() => wkName(S.sessions.o1.w))) === 'חזה · גב · זרועות', await p.evaluate(() => wkName(S.sessions.o1.w)));
     /* the three of the week, one after the other: then the first comes round again */
     await add([mk('a1', 4, 1, 'fa1'), mk('a2', 5, 2, 'fb1')]);
-    check('after the first two, the third is next, and the first two are done', (await rows()).join() === 'אימון 1:done,אימון 2:done,אימון 3:next' && (await txt('#home .next h2')) === 'אימון 3' && (await txt('#home .next .k')) === 'האימון הבא', JSON.stringify(await rows()));
+    const wkMus3 = await p.evaluate(() => wkMus(6));
+    check('after the first two, the third is next, and the first two are done', (await rows()).join() === 'אימון 1:done,אימון 2:done,אימון 3:next' && (await txt('#home .next .k')) === 'האימון הבא · אימון 3' && (await txt('#home .next h2')) === wkMus3, JSON.stringify(await rows()));
     await add([mk('a3', 6, 3, 'fc1')]);
-    check('and after the third, the week starts again from the first', (await p.evaluate(() => nextUp().next)) === 4 && (await txt('#home .next h2')) === 'אימון 1', await txt('#home .next'));
+    check('and after the third, the week starts again from the first', (await p.evaluate(() => nextUp().next)) === 4 && (await txt('#home .next .k')).endsWith('אימון 1'), await txt('#home .next'));
     /* five days, from the settings: the week grows, the plan sheet follows it */
     await p.click('#tabbar [data-view="profile"]'); await p.waitForTimeout(250); await p.click('#setBtn'); await p.waitForTimeout(300);
     await p.click('#sheet [data-set="days"][data-v="5"]'); await p.waitForTimeout(250);

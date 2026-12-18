@@ -104,19 +104,25 @@ function coachSays(Wm, easy) {
   if (left === 1) return say('עוד אימון אחד וסגרת את השבוע', 'One more workout and the week is yours!');
   return say('עוד ' + left + ' אימונים לסגירת השבוע', left + ' more workouts to close the week');
 }
+/* a number set a touch larger, so digits stand as tall as the Hebrew letters beside them */
+const N = (x) => '<span class="n">' + x + '</span>';
+const STAR = '<svg class="st" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/></svg>';
+/* the title of a workout on the first screen: the lifter's own name for it, or else what it trains */
+const wkHead = (w) => ownName(w) || wkMus(w);
 function weekHTML(Wm, easy) {
   const row = (x) => {
-    const sub = x.st === 'done' ? say('הושלם ', 'Done ') + dayWord(x.when) : x.st === 'live' ? x.dn + say(' מתוך ', ' of ') + x.total + say(' סטים', ' sets') : wkMus(x.i) + ' · ' + x.mins + say('\u00A0דק׳', '\u00A0min');
+    const sub = wkOrd(x.i) + ' · ' + (x.st === 'done' ? say('הושלם ', 'done ') + dayWord(x.when) : x.st === 'live' ? N(x.dn) + say(' מתוך ', ' of ') + N(x.total) + say(' סטים', ' sets') : N(x.mins) + say('\u00A0דק׳', '\u00A0min'));
     const end = x.st === 'live' ? '<span class="wr-tag">' + say('באמצע', 'In progress') + '</span>' : x.st === 'next' ? '<span class="wr-tag">' + say('הבא', 'Next') + '</span>' : x.st === 'done' ? '' : '<span class="wr-go">' + ICON.fwd + '</span>';
     return '<li style="--i:' + x.k + '"><button class="tab ' + wkTone(x.i) + ' ' + x.st + '" type="button" data-tab="' + x.i + '" aria-label="' + x.label + '"' + (x.cur ? ' aria-current="true"' : '') + '>' +
-      '<span class="dot" aria-hidden="true">' + (x.st === 'done' ? ICON.check : x.k + 1) + '</span><span class="wr-txt"><b>' + wkName(x.i) + '</b><span>' + sub + '</span>' +
+      '<span class="dot" aria-hidden="true">' + (x.st === 'done' ? ICON.check : posOf(x.i) + 1) + '</span><span class="wr-txt"><b>' + wkHead(x.i) + '</b><span>' + sub + '</span>' +
       (x.st === 'live' ? '<span class="wr-bar" aria-hidden="true"><i style="width:' + Math.round((x.dn / Math.max(1, x.total)) * 100) + '%"></i></span>' : '') + '</span>' + end + '</button></li>';
   };
-  const n = Wm.items.length;
+  const n = Wm.items.length, rest = Wm.items.filter((x) => !x.cur);
   return '<section class="week' + (easy ? ' easy' : '') + '" aria-label="' + say('האימונים של השבוע', 'This week\'s workouts') + '"><div class="week-h"><h2>' + (easy ? say('שבוע קל', 'Easy week') : say('השבוע', 'This week')) + '</h2>' +
+    '<p class="wk-meter" role="img" aria-label="' + Wm.dn + say(' מתוך ', ' of ') + n + say(' אימונים הושלמו', ' workouts done') + '"><b>' + N(Wm.dn) + say(' מתוך ', ' of ') + N(n) + '</b></p>' +
     '<button class="go-link" id="planBtn" type="button" aria-label="' + say('התוכנית שלי', 'My plan') + '">' + say('התוכנית', 'Plan') + ICON.fwd + '</button></div>' +
-    '<p class="wk-meter" role="img" aria-label="' + Wm.dn + say(' מתוך ', ' of ') + n + say(' אימונים הושלמו', ' workouts done') + '"><b>' + Wm.dn + say(' מתוך ', ' of ') + n + '</b></p>' +
-    '<ol class="wk-list" id="tabs">' + Wm.items.map(row).join('') + '</ol>' +
+    '<p class="wk-segs" aria-hidden="true">' + Wm.items.map((x) => '<i class="' + x.st + '" style="--i:' + x.k + '"></i>').join('') + '</p>' +
+    (rest.length ? '<ol class="wk-list" id="tabs">' + rest.map((x, k) => row(Object.assign({}, x, { k }))).join('') + '</ol>' : '') +
     '<p class="wk-coach"><span class="ava" aria-hidden="true">' + coachFace() + '</span><span><b>' + say('אילון', 'Eilon') + '</b>' + coachSays(Wm, easy) + '</span></p></section>';
 }
 /* the first screen: the player, the workout that is next (or running), and the week */
@@ -125,9 +131,10 @@ function renderHome() {
   const total = list.reduce((n, e) => n + e.sets, 0), dn = s ? list.reduce((n, e) => n + doneCount(s, e), 0) : 0, Wm = weekModel(nu);
   for (const x of Wm.items) x.cur = x.i === w;
   $('#home').innerHTML = playerHTML(me) + bannerHTML() +
-    '<section class="card next ' + wkTone(w) + '" aria-label="' + (s ? say('האימון שבאמצע', 'The workout in progress') : say('האימון הבא', 'The next workout')) + '"><div class="next-top"><p class="k">' + (ownName(w) ? wkOrd(w) : s ? say('באמצע', 'In progress') : say('האימון הבא', 'Up next')) + '</p><span class="xp-tag" title="' + say('נקודות על אימון מלא', 'Points for the full workout') + '">' + Ltr('+' + nf(xpPlan(list))) + '</span></div><h2>' + wkName(w) + '</h2>' +
-    '<p class="mus">' + wkMus(w) + '</p>' +
-    '<p class="meta">' + (s ? dn + say(' מתוך ', ' of ') + total + say(' סטים', ' sets') : cnt(list.length, 'תרגילים', 'תרגיל אחד', 'exercises', 'exercise') + ' · ' + minsOf(list, w) + say('\u00A0דק׳', '\u00A0min')) + '</p>' +
+    '<section class="card next ' + wkTone(w) + '" aria-label="' + (s ? say('האימון שבאמצע', 'The workout in progress') : say('האימון הבא', 'The next workout')) + '"><div class="next-top"><p class="k">' + (s ? say('באמצע', 'In progress') : say('האימון הבא', 'Up next')) + ' · ' + wkOrd(w) + '</p></div><h2>' + wkHead(w) + '</h2>' +
+    (ownName(w) ? '<p class="mus">' + wkMus(w) + '</p>' : '') +
+    '<p class="meta"><span>' + (s ? N(dn) + say(' מתוך ', ' of ') + N(total) + say(' סטים', ' sets') : cnt(list.length, 'תרגילים', 'תרגיל אחד', 'exercises', 'exercise') + ' · ' + N(minsOf(list, w)) + say('\u00A0דק׳', '\u00A0min')) + '</span>' +
+    '<span class="xp-tag" title="' + say('נקודות על אימון מלא', 'Points for the full workout') + '">' + STAR + Ltr('+' + nf(xpPlan(list))) + say(' נקודות', ' pts') + '</span></p>' +
     '<button class="btn primary big" id="homeGo" type="button" data-w="' + w + '">' + (s ? say('המשך אימון', 'Continue workout') : say('התחל אימון', 'Start workout')) + '</button></section>' +
     weekHTML(Wm, !!(P.m && P.dl));
 }

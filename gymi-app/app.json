@@ -59,6 +59,11 @@
     "locales": {
       "he": "./locales/he.json",
       "en": "./locales/en.json"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "f7594e55-b869-4eb0-a34b-464d1a61f961"
+      }
     }
   }
 }

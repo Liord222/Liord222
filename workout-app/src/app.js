@@ -91,18 +91,13 @@ function weekModel(nu) {
   });
   return { items, dn: items.filter((x) => x.st === 'done').length, on: items.some((x) => x.st === 'live'), first: !sorted().some(hasDone) };
 }
-/* the coach, under the week: where it stands, in a few words */
+/* the coach, under the week: only when he knows something that the screen does not already show (the shield, an easy week, a run at risk) */
 function coachSays(Wm, easy) {
-  const left = Wm.items.length - Wm.dn;
-  if (Wm.on) return say('ממשיכים את האימון מאיפה שעצרת', 'A workout is under way. Pick up where you stopped?');
+  if (Wm.on || Wm.first) return '';
   if (S.shieldAt && Date.now() - S.shieldAt < 2592e5) return say('המגן שמר על הרצף שלך', 'Your shield kept your streak');
-  if (Wm.first) return say('האימון הראשון שלך מחכה', 'Your first workout is waiting. I\'m with you every set.');
-  if (easy) return say('שבוע קל כדי שהגוף יתאושש', 'Easy week: fewer sets, far from failure. This is when the body builds.');
-  const run = streakOpen(Object.values(S.sessions), S.cfg.me.arch, Date.now());
-  if (run) return say('אימון אחד השבוע שומר על הרצף שלך', 'One workout this week keeps your run going');
-  if (!Wm.dn) return say('שבוע חדש בוא נתחיל חזק', 'A new week. Start strong.');
-  if (left === 1) return say('עוד אימון אחד וסגרת את השבוע', 'One more workout and the week is yours!');
-  return say('עוד ' + left + ' אימונים לסגירת השבוע', left + ' more workouts to close the week');
+  if (easy) return say('שבוע קל כדי שהגוף יתאושש', 'Fewer sets this week, so the body can recover');
+  if (streakOpen(Object.values(S.sessions), S.cfg.me.arch, Date.now())) return say('אימון אחד השבוע שומר על הרצף שלך', 'One workout this week keeps your run going');
+  return '';
 }
 /* a number set a touch larger, so digits stand as tall as the Hebrew letters beside them */
 const N = (x) => '<span class="n">' + x + '</span>';
@@ -112,18 +107,18 @@ const wkHead = (w) => ownName(w) || wkMus(w);
 function weekHTML(Wm, easy) {
   const row = (x) => {
     const sub = wkOrd(x.i) + ' · ' + (x.st === 'done' ? say('הושלם ', 'done ') + dayWord(x.when) : x.st === 'live' ? N(x.dn) + say(' מתוך ', ' of ') + N(x.total) + say(' סטים', ' sets') : N(x.mins) + say('\u00A0דק׳', '\u00A0min'));
-    const end = x.st === 'live' ? '<span class="wr-tag">' + say('באמצע', 'In progress') + '</span>' : x.st === 'next' ? '<span class="wr-tag">' + say('הבא', 'Next') + '</span>' : x.st === 'done' ? '' : '<span class="wr-go">' + ICON.fwd + '</span>';
+    const end = x.st === 'live' ? '<span class="wr-tag">' + say('באמצע', 'In progress') + '</span>' : x.st === 'done' ? '' : '<span class="wr-go">' + ICON.fwd + '</span>';
     return '<li style="--i:' + x.k + '"><button class="tab ' + wkTone(x.i) + ' ' + x.st + '" type="button" data-tab="' + x.i + '" aria-label="' + x.label + '"' + (x.cur ? ' aria-current="true"' : '') + '>' +
       '<span class="dot" aria-hidden="true">' + (x.st === 'done' ? ICON.check : posOf(x.i) + 1) + '</span><span class="wr-txt"><b>' + wkHead(x.i) + '</b><span>' + sub + '</span>' +
       (x.st === 'live' ? '<span class="wr-bar" aria-hidden="true"><i style="width:' + Math.round((x.dn / Math.max(1, x.total)) * 100) + '%"></i></span>' : '') + '</span>' + end + '</button></li>';
   };
-  const n = Wm.items.length, rest = Wm.items.filter((x) => !x.cur);
+  const n = Wm.items.length, tip = coachSays(Wm, easy), rest = Wm.items.filter((x) => !x.cur);
   return '<section class="week' + (easy ? ' easy' : '') + '" aria-label="' + say('האימונים של השבוע', 'This week\'s workouts') + '"><div class="week-h"><h2>' + (easy ? say('שבוע קל', 'Easy week') : say('השבוע', 'This week')) + '</h2>' +
     '<p class="wk-meter" role="img" aria-label="' + Wm.dn + say(' מתוך ', ' of ') + n + say(' אימונים הושלמו', ' workouts done') + '"><b>' + N(Wm.dn) + say(' מתוך ', ' of ') + N(n) + '</b></p>' +
     '<button class="go-link" id="planBtn" type="button" aria-label="' + say('התוכנית שלי', 'My plan') + '">' + say('התוכנית', 'Plan') + ICON.fwd + '</button></div>' +
-    '<p class="wk-segs" aria-hidden="true">' + Wm.items.map((x) => '<i class="' + x.st + '" style="--i:' + x.k + '"></i>').join('') + '</p>' +
+    '<p class="wk-segs" aria-hidden="true">' + Wm.items.map((x) => '<i class="' + x.st + '" style="--i:' + x.k + (x.st === 'live' ? ';--p:' + Math.round((x.dn / Math.max(1, x.total)) * 100) + '%' : '') + '"></i>').join('') + '</p>' +
     (rest.length ? '<ol class="wk-list" id="tabs">' + rest.map((x, k) => row(Object.assign({}, x, { k }))).join('') + '</ol>' : '') +
-    '<p class="wk-coach"><span class="ava" aria-hidden="true">' + coachFace() + '</span><span><b>' + say('אילון', 'Eilon') + '</b>' + coachSays(Wm, easy) + '</span></p></section>';
+    (tip ? '<p class="wk-coach"><span class="ava" aria-hidden="true">' + coachFace() + '</span><span><b>' + say('אילון', 'Eilon') + '</b>' + tip + '</span></p>' : '') + '</section>';
 }
 /* the first screen: the player, the workout that is next (or running), and the week */
 function renderHome() {

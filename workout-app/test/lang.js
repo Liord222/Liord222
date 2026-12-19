@@ -111,7 +111,7 @@ const adv = async (pg) => { if (await pg.$('#msAdv[aria-expanded="false"]')) { a
   // ---- today
   check('the language of the settings wins over the language of the phone', (await p.evaluate(() => [LANG, document.documentElement.dir, document.documentElement.lang, document.querySelector('#app').dir].join())) === 'en,ltr,en,ltr', await p.evaluate(() => LANG));
   const home = await txt('#home');
-  check('today is in English', home.includes('Hi, Sam') && home.includes('Level ') && home.includes('Up next') && home.includes('Workout 1') && home.includes('Chest · back · arms') && home.includes('8 exercises') && home.includes('Start workout') && home.includes('This week') && !home.includes('of 5 ') && home.includes('Plan'), home);
+  check('today is in English', home.includes('Sam') && home.includes('Level ') && home.includes('Up next') && home.includes('Workout 1') && home.includes('Chest · back · arms') && home.includes('8 exercises') && home.includes('Start workout') && home.includes('This week') && !home.includes('of 5 ') && home.includes('Plan'), home);
   check('the tabs are in English', (await txt('#tabbar')).replace(/\s+/g, ' ').trim() === 'Workouts Journey Profile Eilon', await txt('#tabbar'));
   check('the week uses the English names of the workouts, with what each trains', (await txt('#tabs')).replace(/\s+/g, ' ').includes('Workout 2') && (await txt('#tabs')).includes('Workout 4') && (await txt('#home .next h2')) === 'Chest · back · arms' && (await p.getAttribute('#tabs .tab[data-tab="1"]', 'aria-label')) === 'Workout 2, not yet', await txt('#tabs'));
   check('arrows that mean "onward" point right', (await p.evaluate(() => getComputedStyle(document.querySelector('#planBtn .i.dir')).transform)) === 'matrix(-1, 0, 0, 1, 0, 0)', 'transform');
@@ -408,7 +408,7 @@ const adv = async (pg) => { if (await pg.$('#msAdv[aria-expanded="false"]')) { a
   const tourSaid = (await tourWalk(p, async (st) => { const h = await hebOn(p); if (h.length) bad.push('Hebrew in the tour, step ' + st.i + ' -> ' + JSON.stringify(h)); })).filter(Boolean);
   check('the tour is in English: a short sample of the first workout, then the weigh-ins and the coach, with no way to skip', tourSaid.length === 6 && new Set(tourSaid).size === 6 && tourSaid[0].includes('This is your first workout') && tourSaid.some((t) => t.includes('Set done')) && tourSaid.some((t) => t.includes('The clock counts your rest')) && tourSaid[4].includes('Your weigh-ins') && tourSaid[5].includes('I am always here') && !tourSkip && tourLabel === 'A short tour of the app' && (await p.evaluate(() => !TR.on && S.view === 'home' && !Object.keys(S.sessions).length)), tourSaid);
   await p.waitForTimeout(300);
-  check('after the opening screens the app is in English', (await p.isHidden('#ob')) && (await p.evaluate(() => (document.querySelector('#home').innerText || '').includes('Hi, Ann'))) && (await hebOn(p)).length === 0, await hebOn(p));
+  check('after the opening screens the app is in English', (await p.isHidden('#ob')) && (await p.evaluate(() => (document.querySelector('#home').innerText || '').includes('Ann'))) && (await hebOn(p)).length === 0, await hebOn(p));
   await p.context().close();
 
   await b.close();

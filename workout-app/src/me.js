@@ -35,10 +35,10 @@ function renderMe() {
 function playerHTML(P) {
   const me = S.cfg.me;
   return '<button class="player" id="playerBtn" type="button" aria-label="' + say('הפרופיל שלי: רמה ', 'My profile: level ') + P.L.lvl + ', ' + nm(P.rank) + '"><span class="p-ava r' + P.rank.i + '">' + avatar(P.L.lvl, { bust: true }) + '</span>' +
-    '<span class="p-txt">' + (me.name ? '<b>' + say('היי ', 'Hi, ') + '<bdi>' + esc(me.name) + '</bdi></b>' : '') + '<span class="p-top"><span class="p-rank"><b>' + nm(P.rank) + '</b><small>' + say('רמה ', 'Level ') + P.L.lvl + '</small></span><span class="p-pts">' + PT() + '<b>' + nf(P.L.into) + '</b></span></span>' +
+    '<span class="p-txt">' + '<span class="p-top"><span class="p-rank"><b>' + (me.name ? '<bdi>' + esc(me.name) + '</bdi>' : nm(P.rank)) + '</b><small>' + (me.name ? nm(P.rank) + ' · ' : '') + say('רמה ', 'Level ') + P.L.lvl + '</small></span>' +
+      (P.X.days ? '<span class="p-streak" title="' + say('רצף יומי', 'Day streak') + '">' + flameSVG() + '<b>' + P.X.days + '</b></span>' : '') + '<span class="p-pts">' + PT() + '<b>' + nf(P.L.into) + '</b></span></span>' +
       '<span class="p-bar"><b>' + P.L.lvl + '</b>' + lvBar(pctOf(P.L)) + '<b>' + (P.L.lvl + 1) + '</b></span>' +
-      '<span class="p-next">' + say('עוד <b>' + nf(P.L.need - P.L.into) + '</b> נקודות לרמה ' + (P.L.lvl + 1), '<b>' + nf(P.L.need - P.L.into) + '</b> points to level ' + (P.L.lvl + 1)) + '</span></span>' +
-    (P.X.days ? '<span class="p-streak" title="' + say('רצף יומי', 'Day streak') + '">' + flameSVG() + '<b>' + P.X.days + '</b></span>' : '') + '</button>';
+      '<span class="p-next">' + say('עוד <b>' + nf(P.L.need - P.L.into) + '</b> נקודות לרמה ' + (P.L.lvl + 1), '<b>' + nf(P.L.need - P.L.into) + '</b> points to level ' + (P.L.lvl + 1)) + '</span></span></button>';
 }
 /* a coin of the kiosk */
 const COIN = '<svg class="coin" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="#F2B02E" stroke="#C98A12" stroke-width="1.6"/><path d="M10 5.5l1.35 2.75 3.05.45-2.2 2.15.5 3-2.7-1.45-2.7 1.45.5-3-2.2-2.15 3.05-.45z" fill="#C98A12"/></svg>';
